@@ -870,3 +870,83 @@ def test_parent_expansion_verifies_bible_verse_outside_child_and_persists_in_fol
     assert st_out == "answered"
     assert ans_out == "توضح المصادر هذه الحقيقة بوضوح [1][2]."
     assert len(cites_out) == 2
+
+
+def test_english_clarification_followups_and_stage_llm_latency() -> None:
+    from src.generator import is_clarification_followup
+
+    # 1. Concise English clarification cues are recognized cleanly.
+    for cue in (
+        "explain more",
+        "more details",
+        "tell me more",
+        "simplify",
+        "simpler",
+        "elaborate",
+        "clarify",
+        "in simple terms",
+        "can you simplify",
+        "Can you simplify this please?",
+    ):
+        assert is_clarification_followup(cue) is True, f"Expected True for {cue!r}"
+
+    # Unrelated or longer English queries must NOT trigger clarification reuse.
+    assert is_clarification_followup("explain more about koshary recipe") is False
+    assert is_clarification_followup("can you simplify quantum physics equations") is False
+    assert is_clarification_followup("what is the capital of france?") is False
+    assert is_clarification_followup("tell me more about the pyramids of giza in egypt") is False
+
+    # 2. With an answered prior turn -> reuses verified parent chunks, increments level,
+    #    instructs Arabic reply, and records non-negative llm_ms.
+    chunk = _make_chunk(
+        chunk_id="c_en_1",
+        doc_id="d_en_1",
+        chunk_index=1,
+        total_chunks=1,
+        question_title="الطبيعة الواحدة",
+        text_display="نص قصير",
+        url="https://st-takla.org/d_en_1.html",
+    )
+    chunk.parent_text = "شرح موسع لاهوتي حول الطبيعة الواحدة للكلمة المتجسد (يو 1: 14)."
+    prev_ctx = FollowUpContext(
+        previous_query="ما هي الطبيعة الواحدة؟",
+        previous_answer="نؤمن بطبيعة واحدة للكلمة المتجسد [1].",
+        previous_status="answered",
+        chunks=[chunk],
+        previous_question_title="الطبيعة الواحدة",
+        simplification_level=1,
+    )
+    unconfident_ret = FakeRetriever(
+        _make_retrieval_result(query="simplify", chunks=[], is_confident=False, best_dense=0.60)
+    )
+    llm_ok = FakeLLMClient(
+        payload={
+            "status": "answered",
+            "answer": "ببساطة: اللاهوت والناسوت اتحدا في طبيعة واحدة بلا انفصال [1].",
+            "cited_source_ids": [1],
+        }
+    )
+    gen = GroundedGenerator(retriever=unconfident_ret, llm_client=llm_ok)
+    res_fu = gen.answer("can you simplify", follow_up=prev_ctx)
+    assert res_fu.status == "answered"
+    assert res_fu.followup_type == "clarification"
+    assert res_fu.simplification_level == 2
+    assert res_fu.retrieval is not None
+    assert res_fu.retrieval.mode == "followup_reuse"
+    assert res_fu.retrieval.retrieval_ms == 0.0
+    assert res_fu.retrieval.rerank_ms == 0.0
+    assert res_fu.llm_ms >= 0.0
+    assert len(unconfident_ret.queries) == 0  # Reused verified chunks without re-searching!
+    assert "أجب باللغة العربية الواضحة" in llm_ok.calls[0][1]
+
+    # 3. Standalone English cue WITHOUT prior answered turn -> normal retrieval & abstains cleanly!
+    llm_unused = FakeLLMClient(
+        payload={"status": "answered", "answer": "wrong", "cited_source_ids": [1]}
+    )
+    gen_standalone = GroundedGenerator(retriever=unconfident_ret, llm_client=llm_unused)
+    res_standalone = gen_standalone.answer("explain more", follow_up=None)
+    assert res_standalone.status == "abstained"
+    assert res_standalone.followup_type == "none"
+    assert res_standalone.llm_ms == 0.0
+    assert len(unconfident_ret.queries) == 1
+    assert len(llm_unused.calls) == 0

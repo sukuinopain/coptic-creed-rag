@@ -319,6 +319,53 @@ SHORT_CLARIFICATION_CUES: tuple[str, ...] = (
     "الخلاصه",
 )
 
+# Concise English clarification follow-up cues (strictly active ONLY when an answered
+# prior turn exists; checked with filler-bounded matching so unrelated English queries
+# never falsely trigger clarification reuse).
+ENGLISH_CLARIFICATION_PHRASES: tuple[str, ...] = (
+    "in simple terms",
+    "can you simplify",
+    "tell me more",
+    "explain more",
+    "more details",
+    "simplify",
+    "simpler",
+    "elaborate",
+    "clarify",
+)
+
+_ENGLISH_CLARIFICATION_FILLERS: frozenset[str] = frozenset(
+    {
+        "please",
+        "pls",
+        "plz",
+        "can",
+        "could",
+        "would",
+        "you",
+        "me",
+        "it",
+        "this",
+        "that",
+        "the",
+        "a",
+        "bit",
+        "little",
+        "more",
+        "again",
+        "just",
+        "very",
+        "too",
+        "to",
+        "in",
+        "answer",
+        "explanation",
+        "that",
+        "make",
+        "give",
+    }
+)
+
 # Strictly elliptical / context-dependent topical follow-ups (<= 6 words, OOS-leak guarded).
 MAX_TOPICAL_FOLLOWUP_WORDS = 6
 TOPICAL_BRIDGE_PREFIXES: tuple[str, ...] = (
@@ -491,6 +538,7 @@ class GenerationResult:
     retrieval: RetrievalResult | None
     model: str
     latency_ms: float
+    llm_ms: float = 0.0
     is_followup: bool = False
     followup_type: FollowUpType = "none"
     simplification_level: int = 0
@@ -748,6 +796,18 @@ def is_clarification_followup(query: str) -> bool:
     if len(words) <= 4 and any(cue in norm for cue in SHORT_CLARIFICATION_CUES):
         return True
 
+    # Concise English clarification cues (<= 6 words, no unrelated extra topic words).
+    if len(words) <= 6:
+        for phrase in ENGLISH_CLARIFICATION_PHRASES:
+            pattern = rf"(?:^|\s){re.escape(phrase)}(?:\s|$)"
+            if re.search(pattern, norm):
+                remainder = re.sub(pattern, " ", norm).strip()
+                leftover = [
+                    tok for tok in remainder.split() if tok not in _ENGLISH_CLARIFICATION_FILLERS
+                ]
+                if not leftover:
+                    return True
+
     return False
 
 
@@ -918,6 +978,10 @@ def build_followup_user_prompt(
                 "مباشرةً من المصدر."
             )
 
+    rule_lines.append(
+        "- أجب باللغة العربية الواضحة (الفصحى الميسّرة افتراضيًا، أو العامية المصرية فقط إذا "
+        "طلب المستخدم ذلك صراحةً)، حتى لو كان طلب التوضيح مكتوبًا بالإنجليزية."
+    )
     rule_lines.append(
         "- التزم حصريًا بالمعلومات الموجودة في «المصادر المرفقة» دون إضافة أي معلومة أو آية "
         "من خارجها، وحافظ على أرقام التوثيق [1]، [2]."
@@ -1109,15 +1173,17 @@ class GroundedGenerator:
         sources: list[_GroupedSource],
         used_chunks: list[RetrievedChunk],
         temperature: float | None = None,
-    ) -> tuple[GenerationStatus, str, list[Citation], VerificationReport | None]:
+    ) -> tuple[GenerationStatus, str, list[Citation], VerificationReport | None, float]:
         """Generate structured output, validate citations, and run verifier with max 1 retry."""
         effective_temp = self.temperature if temperature is None else temperature
+        t_llm = time.perf_counter()
         raw_payload = self.llm_client.generate_structured(
             SYSTEM_PROMPT,
             user_prompt,
             ANSWER_RESPONSE_SCHEMA,
             temperature=effective_temp,
         )
+        llm_ms = (time.perf_counter() - t_llm) * 1000.0
         status, clean_answer, citations = validate_and_remap_citations(
             status=str(raw_payload.get("status", "")),
             answer=str(raw_payload.get("answer", "")),
@@ -1125,7 +1191,7 @@ class GroundedGenerator:
             sources=sources,
         )
         if status != "answered":
-            return status, clean_answer, citations, None
+            return status, clean_answer, citations, None, llm_ms
 
         grounding_texts = self._collect_grounding_texts(used_chunks)
         verified_answer, report = verify_answer(
@@ -1135,7 +1201,7 @@ class GroundedGenerator:
             retried=False,
         )
         if report.passed or not report.ungrounded_verses:
-            return status, verified_answer, citations, report
+            return status, verified_answer, citations, report, llm_ms
 
         # Option A: at most 1 constrained retry feeding back the exact ungrounded verses.
         retry_prompt = build_verse_retry_user_prompt(
@@ -1143,12 +1209,14 @@ class GroundedGenerator:
             verified_answer,
             report.ungrounded_verses,
         )
+        t_retry = time.perf_counter()
         retry_payload = self.llm_client.generate_structured(
             SYSTEM_PROMPT,
             retry_prompt,
             ANSWER_RESPONSE_SCHEMA,
             temperature=self.temperature,
         )
+        llm_ms += (time.perf_counter() - t_retry) * 1000.0
         retry_status, retry_answer, retry_citations = validate_and_remap_citations(
             status=str(retry_payload.get("status", "")),
             answer=str(retry_payload.get("answer", "")),
@@ -1156,7 +1224,7 @@ class GroundedGenerator:
             sources=sources,
         )
         if retry_status != "answered":
-            return retry_status, retry_answer, retry_citations, None
+            return retry_status, retry_answer, retry_citations, None, llm_ms
 
         # Fallback: strip any still-ungrounded verse and mark passed=False with warning.
         final_answer, final_report = verify_answer(
@@ -1165,7 +1233,7 @@ class GroundedGenerator:
             strip_ungrounded=True,
             retried=True,
         )
-        return retry_status, final_answer, retry_citations, final_report
+        return retry_status, final_answer, retry_citations, final_report, llm_ms
 
     def answer(
         self,
@@ -1237,7 +1305,7 @@ class GroundedGenerator:
                 if needs_rephrase_diversity
                 else self.temperature
             )
-            status, clean_answer, citations, verification = self._generate_and_verify(
+            status, clean_answer, citations, verification, llm_ms = self._generate_and_verify(
                 user_prompt=user_prompt,
                 sources=sources,
                 used_chunks=follow_up.chunks,
@@ -1258,6 +1326,14 @@ class GroundedGenerator:
                 best_bm25_score=None,
                 best_reranker_score=None,
                 latency_ms=0.0,
+                retrieval_ms=0.0,
+                rerank_ms=0.0,
+                topic_filter=topic.strip() if topic and topic.strip() else None,
+                author_filter=author.strip() if author and author.strip() else None,
+                book_title_filter=book_title.strip() if book_title and book_title.strip() else None,
+                source_type_filter=(
+                    source_type.strip() if source_type and source_type.strip() else None
+                ),
             )
             return GenerationResult(
                 query=query,
@@ -1267,6 +1343,7 @@ class GroundedGenerator:
                 retrieval=reused_retrieval,
                 model=model_label,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
+                llm_ms=llm_ms,
                 is_followup=True,
                 followup_type="clarification",
                 simplification_level=next_level,
@@ -1332,7 +1409,7 @@ class GroundedGenerator:
         else:
             user_prompt = build_user_prompt(cleaned_query, sources)
 
-        status, clean_answer, citations, verification = self._generate_and_verify(
+        status, clean_answer, citations, verification, llm_ms = self._generate_and_verify(
             user_prompt=user_prompt,
             sources=sources,
             used_chunks=retrieval.chunks,
@@ -1346,6 +1423,7 @@ class GroundedGenerator:
             retrieval=retrieval,
             model=model_label,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
+            llm_ms=llm_ms,
             is_followup=followup_type != "none",
             followup_type=followup_type,
             simplification_level=0,

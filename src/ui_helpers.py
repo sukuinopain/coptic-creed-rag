@@ -139,6 +139,29 @@ def format_citation_header(cite: Mapping[str, Any]) -> str:
     return chapter_title or book_title
 
 
+def _format_duration_compact(ms: float) -> str:
+    if ms >= 1000.0:
+        return f"{ms / 1000.0:.1f}s"
+    return f"{ms:.0f}ms"
+
+
+def format_latency_breakdown(debug: Mapping[str, Any]) -> str | None:
+    """Format compact stage-level timing breakdown (e.g. ``بحث 90ms · تدقيق 1.4s · توليد 4.2s``)."""
+    parts: list[str] = []
+    retrieval_ms = float(debug.get("retrieval_ms") or 0.0)
+    rerank_ms = float(debug.get("rerank_ms") or 0.0)
+    llm_ms = float(debug.get("llm_ms") or 0.0)
+
+    if retrieval_ms > 0.0:
+        parts.append(f"بحث {_format_duration_compact(retrieval_ms)}")
+    if rerank_ms > 0.0:
+        parts.append(f"تدقيق {_format_duration_compact(rerank_ms)}")
+    if llm_ms > 0.0:
+        parts.append(f"توليد {_format_duration_compact(llm_ms)}")
+
+    return " · ".join(parts) if parts else None
+
+
 def _read_streamlit_secrets() -> Mapping[str, Any]:
     """Safely access ``st.secrets`` without crashing when local ``secrets.toml`` is absent."""
     try:
@@ -551,15 +574,22 @@ def serialize_generation_result(result: GenerationResult) -> dict[str, Any]:
             "warnings": list(result.verification.warnings),
         }
 
-    topic_filter = result.retrieval.topic_filter if result.retrieval else None
+    retrieval = result.retrieval
+    topic_filter = retrieval.topic_filter if retrieval is not None else None
     source_filter_label: str | None = None
-    if result.retrieval is not None:
-        if result.retrieval.book_title_filter:
-            source_filter_label = f"كتاب «{result.retrieval.book_title_filter}»"
-        elif result.retrieval.source_type_filter == "book":
+    if retrieval is not None:
+        book_filter = retrieval.book_title_filter or retrieval.active_filters.get("book_title")
+        source_type_filter = (
+            retrieval.source_type_filter or retrieval.active_filters.get("source_type")
+        )
+        if book_filter:
+            source_filter_label = f"كتاب «{book_filter}»"
+        elif source_type_filter == "book":
             source_filter_label = "كتب قداسة البابا شنودة الثالث فقط"
-        elif result.retrieval.source_type_filter == "faq":
+        elif source_type_filter == "faq":
             source_filter_label = "الأسئلة والأجوبة فقط"
+        elif retrieval.author_filter:
+            source_filter_label = retrieval.author_filter
     debug_info: dict[str, Any] = {
         "status": result.status,
         "is_followup": result.is_followup,
@@ -569,7 +599,10 @@ def serialize_generation_result(result: GenerationResult) -> dict[str, Any]:
         "source_filter": source_filter_label,
         "model": result.model,
         "latency_ms": round(result.latency_ms, 1),
-        "mode": result.retrieval.mode if result.retrieval else "pre_routing",
+        "retrieval_ms": round(retrieval.retrieval_ms, 1) if retrieval is not None else 0.0,
+        "rerank_ms": round(retrieval.rerank_ms, 1) if retrieval is not None else 0.0,
+        "llm_ms": round(result.llm_ms, 1),
+        "mode": retrieval.mode if retrieval is not None else "pre_routing",
         "rerank_mode": result.retrieval.rerank_mode if result.retrieval else "off",
         "reranked": result.retrieval.reranked if result.retrieval else False,
         "best_dense_score": (

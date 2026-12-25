@@ -726,6 +726,61 @@ def test_parent_expansion_diversity_cap_multi_filters_and_incremental_sync(
     res_fallback = retriever_no_parents.search("التجسد واللاهوت", mode="hybrid", top_k=3)
     assert res_fallback.chunks
     assert all(ch.parent_text == ch.text_display for ch in res_fallback.chunks)
+    assert res_fallback.topic_filter is None
+    assert res_fallback.author_filter is None
+    assert res_fallback.book_title_filter is None
+    assert res_fallback.source_type_filter is None
+    assert res_fallback.retrieval_ms >= 0.0
+    assert res_fallback.rerank_ms == 0.0
+
+    # Verify rerank_ms is measured when reranker executes (and 0.0 when skipped).
+    res_reranked = HybridRetriever(
+        corpus_path=corpus_path,
+        chroma_dir=chroma_dir,
+        embedding_model="intfloat/multilingual-e5-large",
+        dense_confidence_threshold=0.5,
+        embedder=embedder,
+        reranker=FakeReranker("التجسد"),
+    ).search("التجسد واللاهوت", mode="hybrid", rerank_mode="always", top_k=3)
+    assert res_reranked.reranked is True
+    assert res_reranked.retrieval_ms >= 0.0
+    assert res_reranked.rerank_ms >= 0.0
+    assert res_reranked.latency_ms >= res_reranked.retrieval_ms
+
+    # 9. Verify RetrievalResult consistently populates all 4 filter fields on every return path.
+    res_all_filters = retriever_no_parents.search(
+        "التجسد واللاهوت",
+        mode="hybrid",
+        topic=TOPIC_INCARNATION,
+        author="قداسة البابا شنودة الثالث",
+        book_title="طبيعة المسيح",
+        source_type="book",
+    )
+    assert res_all_filters.topic_filter == TOPIC_INCARNATION
+    assert res_all_filters.author_filter == "قداسة البابا شنودة الثالث"
+    assert res_all_filters.book_title_filter == "طبيعة المسيح"
+    assert res_all_filters.source_type_filter == "book"
+
+    res_empty_query = retriever_no_parents.search(
+        "   ",
+        mode="hybrid",
+        book_title="طبيعة المسيح",
+        source_type="book",
+    )
+    assert res_empty_query.chunks == []
+    assert res_empty_query.book_title_filter == "طبيعة المسيح"
+    assert res_empty_query.source_type_filter == "book"
+
+    res_zero_match = retriever_no_parents.search(
+        "التجسد واللاهوت",
+        mode="hybrid",
+        book_title="كتاب غير موجود",
+        source_type="book",
+    )
+    assert res_zero_match.chunks == []
+    assert res_zero_match.is_confident is False
+    assert res_zero_match.book_title_filter == "كتاب غير موجود"
+    assert res_zero_match.source_type_filter == "book"
 
 
 def test_gpu_builder_zip_directory(tmp_path: Path) -> None:

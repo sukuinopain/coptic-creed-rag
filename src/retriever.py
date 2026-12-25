@@ -250,8 +250,37 @@ class RetrievalResult:
     best_bm25_score: float | None
     best_reranker_score: float | None
     latency_ms: float
+    retrieval_ms: float = 0.0
+    rerank_ms: float = 0.0
     topic_filter: str | None = None
+    author_filter: str | None = None
+    book_title_filter: str | None = None
+    source_type_filter: str | None = None
     active_filters: dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not self.active_filters:
+            inferred = {
+                key: val
+                for key, val in (
+                    ("topic", self.topic_filter),
+                    ("author", self.author_filter),
+                    ("book_title", self.book_title_filter),
+                    ("source_type", self.source_type_filter),
+                )
+                if val
+            }
+            if inferred:
+                self.active_filters = inferred
+        else:
+            if self.topic_filter is None:
+                self.topic_filter = self.active_filters.get("topic")
+            if self.author_filter is None:
+                self.author_filter = self.active_filters.get("author")
+            if self.book_title_filter is None:
+                self.book_title_filter = self.active_filters.get("book_title")
+            if self.source_type_filter is None:
+                self.source_type_filter = self.active_filters.get("source_type")
 
 
 def load_corpus(corpus_path: Path) -> list[dict[str, Any]]:
@@ -846,6 +875,9 @@ class HybridRetriever:
             if raw_val and raw_val.strip():
                 active_filters[field_name] = raw_val.strip()
         effective_topic = active_filters.get("topic")
+        effective_author = active_filters.get("author")
+        effective_book_title = active_filters.get("book_title")
+        effective_source_type = active_filters.get("source_type")
 
         if not cleaned_query:
             threshold = self._active_threshold(mode, effective_rerank_mode == "always")
@@ -864,10 +896,16 @@ class HybridRetriever:
                 best_bm25_score=None,
                 best_reranker_score=None,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
+                retrieval_ms=0.0,
+                rerank_ms=0.0,
                 topic_filter=effective_topic,
+                author_filter=effective_author,
+                book_title_filter=effective_book_title,
+                source_type_filter=effective_source_type,
                 active_filters=active_filters,
             )
 
+        t_ret = time.perf_counter()
         bm25_hits: list[tuple[str, float]] = []
         dense_hits: list[tuple[str, float]] = []
 
@@ -924,12 +962,16 @@ class HybridRetriever:
             )
             primary_scores = rrf_scores
 
+        retrieval_ms = (time.perf_counter() - t_ret) * 1000.0
+
         reranker_score_map: dict[str, float] = {}
         best_reranker_score: float | None = None
         did_rerank = False
+        rerank_ms = 0.0
         should_rerank = self._should_invoke_reranker(effective_rerank_mode, best_dense_score)
 
         if should_rerank and candidate_ids:
+            t_rr = time.perf_counter()
             # Cap candidates per doc entering reranking so one long chapter doesn't crowd the pool.
             pool_ids = apply_diversity_and_parent_dedup(
                 candidate_ids,
@@ -952,6 +994,7 @@ class HybridRetriever:
             primary_scores = reranker_score_map
             best_reranker_score = reranker_score_map[candidate_ids[0]]
             did_rerank = True
+            rerank_ms = (time.perf_counter() - t_rr) * 1000.0
 
         # Deduplicate identical parent_ids (keeping highest-scoring child) & cap chunks per doc.
         final_ids = apply_diversity_and_parent_dedup(
@@ -1034,7 +1077,12 @@ class HybridRetriever:
             best_bm25_score=best_bm25_score,
             best_reranker_score=best_reranker_score,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
+            retrieval_ms=retrieval_ms,
+            rerank_ms=rerank_ms,
             topic_filter=effective_topic,
+            author_filter=effective_author,
+            book_title_filter=effective_book_title,
+            source_type_filter=effective_source_type,
             active_filters=active_filters,
         )
 

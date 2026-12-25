@@ -9,8 +9,14 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 from src import ui_helpers
-from src.generator import ABSTENTION_MESSAGE, PASTORAL_REFERRAL_MESSAGE
-from src.retriever import RetrievedChunk
+from src.generator import (
+    ABSTENTION_MESSAGE,
+    PASTORAL_REFERRAL_MESSAGE,
+    Citation,
+    GenerationResult,
+)
+from src.retriever import RetrievalResult, RetrievedChunk
+from src.verifier import VerificationReport
 
 APP_PATH = Path(__file__).resolve().parent.parent / "app.py"
 
@@ -883,3 +889,212 @@ def test_app_unified_source_filter_book_cards_and_multifilter_abstained_hint() -
         assert "الأسرار السبعة والكهنوت" in at.warning[0].value
         assert "كتاب «طبيعة المسيح»" in at.warning[0].value
         assert "الكل" in at.warning[0].value
+
+
+def test_serialize_generation_result_with_real_retrieval_result_contract() -> None:
+    """Guard against dataclass/serializer schema drift using real RetrievalResult instances."""
+    chunk = RetrievedChunk(
+        chunk_id="nature__ch02__chunk_01",
+        doc_id="nature__ch02",
+        chunk_index=1,
+        total_chunks=2,
+        url="https://st-takla.org/Nature-of-Christ_02.html",
+        book="طبيعة المسيح",
+        section="طبيعة المسيح",
+        topic="التجسد ولاهوت المسيح",
+        parent_id="nature__ch02__parent_01",
+        parent_text="نص الأصل الكامل حول الطبيعة الواحدة للكلمة المتجسد (يو 1: 14).",
+        source_type="book",
+        book_id="nature_of_christ",
+        book_title="طبيعة المسيح",
+        chapter_title="2- عقيدة كنيستنا القبطية الأرثوذكسية",
+        author="قداسة البابا شنودة الثالث",
+        question_number=2,
+        question_title="2- عقيدة كنيستنا القبطية الأرثوذكسية",
+        references=[],
+        word_count=12,
+        text_display="نص مقطع فرعي مختصر.",
+        text_search="نص مقطع فرعي مختصر",
+        rank=1,
+        score=0.032,
+        bm25_score=9.4,
+        bm25_rank=1,
+        dense_score=0.8812,
+        dense_rank=1,
+        rrf_score=0.032,
+    )
+    citation = Citation(
+        index=1,
+        doc_id=chunk.doc_id,
+        chunk_ids=[chunk.chunk_id],
+        question_title=chunk.question_title,
+        book=chunk.book,
+        section=chunk.section,
+        references=[],
+        url=chunk.url,
+        author=chunk.author,
+        book_title=chunk.book_title,
+        chapter_title=chunk.chapter_title,
+        source_type=chunk.source_type,
+    )
+    verification = VerificationReport(
+        passed=True,
+        terminology_fixes=[],
+        formatting_fixed=False,
+        verified_verses=["يو 1: 14"],
+        ungrounded_verses=[],
+        retried=False,
+        warnings=[],
+    )
+
+    # 1. All filters None (unfiltered query) -> must serialize cleanly without AttributeError.
+    unfiltered_retrieval = RetrievalResult(
+        query="ما هي الطبيعة الواحدة؟",
+        normalized_query="ما هي الطبيعه الواحده",
+        mode="hybrid",
+        reranked=False,
+        rerank_mode="auto",
+        chunks=[chunk],
+        is_confident=True,
+        best_score=0.8812,
+        confidence_threshold=0.82,
+        confidence_reason="dense_cosine=0.8812 >= 0.8200",
+        best_dense_score=0.8812,
+        best_bm25_score=9.4,
+        best_reranker_score=None,
+        latency_ms=42.3,
+        retrieval_ms=41.8,
+        rerank_ms=0.0,
+    )
+    assert unfiltered_retrieval.topic_filter is None
+    assert unfiltered_retrieval.author_filter is None
+    assert unfiltered_retrieval.book_title_filter is None
+    assert unfiltered_retrieval.source_type_filter is None
+    assert unfiltered_retrieval.active_filters == {}
+
+    unfiltered_gen = GenerationResult(
+        query="ما هي الطبيعة الواحدة؟",
+        answer="نؤمن بطبيعة واحدة لله الكلمة المتجسد (يو 1: 14) [1].",
+        status="answered",
+        citations=[citation],
+        retrieval=unfiltered_retrieval,
+        model="gemini/gemini-3.5-flash-lite",
+        latency_ms=1250.0,
+        llm_ms=1195.4,
+        verification=verification,
+    )
+    payload = ui_helpers.serialize_generation_result(unfiltered_gen)
+    assert payload["topic_filter"] is None
+    assert payload["source_filter"] is None
+    assert payload["debug"]["source_filter"] is None
+    assert payload["debug"]["retrieval_ms"] == 41.8
+    assert payload["debug"]["rerank_ms"] == 0.0
+    assert payload["debug"]["llm_ms"] == 1195.4
+    assert ui_helpers.format_latency_breakdown(payload["debug"]) == "بحث 42ms · توليد 1.2s"
+    assert payload["citations"][0]["excerpt"] == chunk.parent_text
+    assert payload["citations"][0]["author"] == "قداسة البابا شنودة الثالث"
+
+    # 2. Combined topic + book_title filter set on real RetrievalResult.
+    filtered_retrieval = RetrievalResult(
+        query="ما هي الطبيعة الواحدة؟",
+        normalized_query="ما هي الطبيعه الواحده",
+        mode="hybrid",
+        reranked=False,
+        rerank_mode="auto",
+        chunks=[chunk],
+        is_confident=True,
+        best_score=0.8812,
+        confidence_threshold=0.82,
+        confidence_reason="dense_cosine=0.8812 >= 0.8200",
+        best_dense_score=0.8812,
+        best_bm25_score=9.4,
+        best_reranker_score=None,
+        latency_ms=35.0,
+        topic_filter="التجسد ولاهوت المسيح",
+        book_title_filter="طبيعة المسيح",
+    )
+    assert filtered_retrieval.active_filters == {
+        "topic": "التجسد ولاهوت المسيح",
+        "book_title": "طبيعة المسيح",
+    }
+    filtered_payload = ui_helpers.serialize_generation_result(
+        GenerationResult(
+            query="ما هي الطبيعة الواحدة؟",
+            answer="نؤمن بطبيعة واحدة [1].",
+            status="answered",
+            citations=[citation],
+            retrieval=filtered_retrieval,
+            model="gemini/gemini-3.5-flash-lite",
+            latency_ms=900.0,
+            verification=verification,
+        )
+    )
+    assert filtered_payload["topic_filter"] == "التجسد ولاهوت المسيح"
+    assert filtered_payload["source_filter"] == "كتاب «طبيعة المسيح»"
+    assert filtered_payload["debug"]["source_filter"] == "كتاب «طبيعة المسيح»"
+
+    # 3. source_type_filter="book" and empty-candidates abstention.
+    books_only_retrieval = RetrievalResult(
+        query="سؤال بلا نتائج",
+        normalized_query="سوال بلا نتايج",
+        mode="hybrid",
+        reranked=False,
+        rerank_mode="auto",
+        chunks=[],
+        is_confident=False,
+        best_score=0.0,
+        confidence_threshold=0.82,
+        confidence_reason="no_candidates",
+        best_dense_score=None,
+        best_bm25_score=0.0,
+        best_reranker_score=None,
+        latency_ms=10.0,
+        source_type_filter="book",
+    )
+    books_only_payload = ui_helpers.serialize_generation_result(
+        GenerationResult(
+            query="سؤال بلا نتائج",
+            answer=ABSTENTION_MESSAGE,
+            status="abstained",
+            citations=[],
+            retrieval=books_only_retrieval,
+            model="gemini/gemini-3.5-flash-lite",
+            latency_ms=10.0,
+        )
+    )
+    assert books_only_payload["source_filter"] == "كتب قداسة البابا شنودة الثالث فقط"
+    assert books_only_payload["retrieved_chunks"] == []
+
+    # 4. Pastoral referral (retrieval=None) serializes cleanly.
+    pastoral_payload = ui_helpers.serialize_generation_result(
+        GenerationResult(
+            query="مكسوف أعترف",
+            answer=PASTORAL_REFERRAL_MESSAGE,
+            status="pastoral_referral",
+            citations=[],
+            retrieval=None,
+            model="gemini/gemini-3.5-flash-lite",
+            latency_ms=0.2,
+        )
+    )
+    assert pastoral_payload["topic_filter"] is None
+    assert pastoral_payload["source_filter"] is None
+    assert pastoral_payload["debug"]["mode"] == "pre_routing"
+    assert pastoral_payload["debug"]["retrieval_ms"] == 0.0
+    assert pastoral_payload["debug"]["rerank_ms"] == 0.0
+    assert pastoral_payload["debug"]["llm_ms"] == 0.0
+    assert ui_helpers.format_latency_breakdown(pastoral_payload["debug"]) is None
+
+    # 5. Stage latency breakdown formatting with all 3 stages vs. abstention without LLM.
+    assert (
+        ui_helpers.format_latency_breakdown(
+            {"retrieval_ms": 90.0, "rerank_ms": 1400.0, "llm_ms": 4200.0}
+        )
+        == "بحث 90ms · تدقيق 1.4s · توليد 4.2s"
+    )
+    assert (
+        ui_helpers.format_latency_breakdown(
+            {"retrieval_ms": 85.0, "rerank_ms": 1350.0, "llm_ms": 0.0}
+        )
+        == "بحث 85ms · تدقيق 1.4s"
+    )

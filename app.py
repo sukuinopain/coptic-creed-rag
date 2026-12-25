@@ -49,7 +49,7 @@ st.html(
 )
 
 
-@st.cache_resource(show_spinner="جاري تحميل نماذج البحث وقاعدة المعرفة...")
+@st.cache_resource(show_spinner="جارٍ تحميل نماذج البحث لأول مرة... قد يستغرق ذلك نحو دقيقة")
 def _load_cached_retriever() -> HybridRetriever:
     return ui_helpers.build_retriever()
 
@@ -224,6 +224,8 @@ def _render_debug_bar(
                 )
 
         st.badge(f"{debug.get('latency_ms', 0):.0f} ms", icon=":material/timer:", color="gray")
+        if stage_breakdown := ui_helpers.format_latency_breakdown(debug):
+            st.badge(stage_breakdown, icon=":material/monitoring:", color="gray")
         if debug.get("best_dense_score") is not None:
             st.badge(
                 f"Dense: {debug['best_dense_score']:.4f}",
@@ -353,6 +355,8 @@ if "is_generating" not in st.session_state:
     st.session_state.is_generating = False
 if "last_generation_error" not in st.session_state:
     st.session_state.last_generation_error = None
+if "models_warmed" not in st.session_state:
+    st.session_state.models_warmed = False
 
 if pending_toast := st.session_state.pop("pending_toast", None):
     toast_text, toast_icon = pending_toast
@@ -613,10 +617,15 @@ if prompt and env_status.retrieval_ready and not is_generating:
 if st.session_state.pending_query and env_status.retrieval_ready:
     pending_query = str(st.session_state.pending_query)
     pending_followup = st.session_state.pending_followup
+    status_label = (
+        ":shimmer[جارٍ تحميل نماذج البحث لأول مرة... قد يستغرق ذلك نحو دقيقة]"
+        if not st.session_state.models_warmed
+        else ":shimmer[جاري البحث في المصادر العقيدية والتحقق من التوثيق...]"
+    )
     with st.chat_message("assistant", avatar=":material/menu_book:"):
         try:
             with st.status(
-                ":shimmer[جاري البحث في المصادر العقيدية والتحقق من التوثيق...]",
+                status_label,
                 type="compact",
             ) as status_box:
                 retriever = _load_cached_retriever()
@@ -631,6 +640,11 @@ if st.session_state.pending_query and env_status.retrieval_ready:
                     source_filter=selected_source,
                     follow_up=pending_followup,
                 )
+                if reply_payload.get("debug", {}).get("mode") not in (
+                    "pre_routing",
+                    "followup_reuse",
+                ):
+                    st.session_state.models_warmed = True
                 elapsed_s = reply_payload["debug"]["latency_ms"] / 1000.0
                 status_box.update(
                     label=f"اكتمل البحث والتحقق خلال {elapsed_s:.1f} ثانية",
