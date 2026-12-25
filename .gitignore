@@ -11,8 +11,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Local vector store, scraped/processed data & user feedback logs
+# Local vector store, scraped/processed data, user feedback logs & release bundles
 chroma_db/
 data/raw/
 data/processed/
 data/feedback.jsonl
+feedback_logs/
+dist/
