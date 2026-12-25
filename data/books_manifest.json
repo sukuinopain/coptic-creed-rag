@@ -1,0 +1,166 @@
+{
+  "schema_version": "2.0",
+  "description": "Verified St-Takla.org HTML dogmatic books by H.H. Pope Shenouda III ingested alongside data/sources.txt FAQs for v2.0 Deep Theological Library.",
+  "books": [
+    {
+      "book_id": "nature_of_christ",
+      "book_title": "طبيعة المسيح",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/12-Tabi3at-Al-Maseeh/Nature-of-Christ_00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/12-Tabi3at-Al-Maseeh/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "طبيعة المسيح",
+      "default_topic": "التجسد ولاهوت المسيح",
+      "enabled": true
+    },
+    {
+      "book_id": "divinity_of_christ",
+      "book_title": "لاهوت المسيح",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/13-Lahout-El-Masi7/Divinity-of-Christ-00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/13-Lahout-El-Masi7/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "لاهوت المسيح",
+      "default_topic": "التجسد ولاهوت المسيح",
+      "enabled": true
+    },
+    {
+      "book_id": "salvation_in_a_moment",
+      "book_title": "بدعة الخلاص في لحظة",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/34-Bed3et-El-Khalas-Fi-Lahza/The-Heresy-of-Salvation-in-a-Moment__00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/34-Bed3et-El-Khalas-Fi-Lahza/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "بدعة الخلاص في لحظة",
+      "default_topic": "الفداء والصليب والقيامة",
+      "enabled": true
+    },
+    {
+      "book_id": "comparative_theology",
+      "book_title": "اللاهوت المقارن",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/31-Lahout-Mokaran-1/Comparative-Theology-00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/31-Lahout-Mokaran-1/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "اللاهوت المقارن (ج1)",
+      "default_topic": "الطوائف والانشقاقات",
+      "enabled": true
+    },
+    {
+      "book_id": "christian_faith_creed",
+      "book_title": "قانون الإيمان",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/35-Kanoun-El-Iman/Christian-Faith__00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/35-Kanoun-El-Iman/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "قانون الإيمان",
+      "default_topic": "الثالوث واللاهوت",
+      "enabled": true
+    },
+    {
+      "book_id": "salvation_orthodox_concept",
+      "book_title": "الخلاص في المفهوم الأرثوذكسي",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/33-El-Khalas-Fel-Mafhoum-El-Orsozoksy/Salvation-in-the-Orthodox-Concept-00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/33-El-Khalas-Fel-Mafhoum-El-Orsozoksy/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "الخلاص في المفهوم الأرثوذكسي",
+      "default_topic": "الفداء والصليب والقيامة",
+      "enabled": true
+    },
+    {
+      "book_id": "reject_purgatory",
+      "book_title": "لماذا نرفض المطهر؟",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/36-El-Mathar/Reject-Purgatory__00-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/36-El-Mathar/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "لماذا نرفض المطهر؟",
+      "default_topic": "الشفاعة والتقليد والأبدية",
+      "enabled": true
+    },
+    {
+      "book_id": "priesthood",
+      "book_title": "الكهنوت",
+      "author": "قداسة البابا شنودة الثالث",
+      "source_type": "book",
+      "adapter": "st_takla_book",
+      "index_url": "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/16-El-Kahanout/Priesthood-000-index.html",
+      "allowed_url_prefixes": [
+        "https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/16-El-Kahanout/"
+      ],
+      "excluded_url_patterns": [
+        "/En/",
+        "-En\\.html",
+        "/chapter\\d+-"
+      ],
+      "excluded_title_keywords": [],
+      "section": "الكهنوت",
+      "default_topic": "الأسرار السبعة والكهنوت",
+      "enabled": true
+    }
+  ]
+}

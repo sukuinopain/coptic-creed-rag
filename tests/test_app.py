@@ -134,6 +134,7 @@ def test_feedback_record_schema_append_and_readonly_fs(tmp_path: Path) -> None:
         "retrieval_mode",
         "rerank_mode",
         "topic_filter",
+        "source_filter",
         "cited_doc_ids",
         "verification_passed",
         "answer_preview",
@@ -737,3 +738,148 @@ def test_app_disables_feedback_buttons_while_generating_and_tracks_recent_answer
         assert at.button(key="fb_up_a1").disabled is True
         assert at.button(key="fb_down_a1").disabled is True
         assert at.chat_input[0].disabled is True
+
+
+def test_app_unified_source_filter_book_cards_and_multifilter_abstained_hint() -> None:
+    # 1. Verify unified source filter resolution avoids contradictory pairs cleanly.
+    assert ui_helpers.resolve_source_filter(ui_helpers.SOURCE_FILTER_ALL) == (None, None, None)
+    assert ui_helpers.resolve_source_filter(ui_helpers.SOURCE_FILTER_BOOKS_ONLY) == (
+        "book",
+        None,
+        "كتب قداسة البابا شنودة الثالث فقط",
+    )
+    assert ui_helpers.resolve_source_filter(ui_helpers.SOURCE_FILTER_FAQS_ONLY) == (
+        "faq",
+        None,
+        "الأسئلة والأجوبة فقط",
+    )
+    assert ui_helpers.resolve_source_filter("طبيعة المسيح") == (
+        None,
+        "طبيعة المسيح",
+        "كتاب «طبيعة المسيح»",
+    )
+
+    ready_status = ui_helpers.EnvironmentStatus(
+        corpus_exists=True,
+        chroma_exists=True,
+        api_key_configured=True,
+        default_model="gemini-3.5-flash-lite",
+        default_provider="gemini",
+    )
+    summary = ui_helpers.CorpusSummary(
+        doc_count=673,
+        chunk_count=1869,
+        topic_doc_counts={
+            "التجسد ولاهوت المسيح": 92,
+            "الأسرار السبعة والكهنوت": 166,
+        },
+        book_doc_counts={
+            "طبيعة المسيح": 21,
+            "الكهنوت": 124,
+        },
+        book_doc_count=554,
+        faq_doc_count=119,
+    )
+    captured_calls: list[dict[str, object]] = []
+
+    def _capture_query(
+        *,
+        query: str,
+        topic: str | None = None,
+        source_filter: str | None = None,
+        **_kwargs,
+    ):
+        _, _, src_label = ui_helpers.resolve_source_filter(source_filter)
+        captured_calls.append({"query": query, "topic": topic, "source_filter": source_filter})
+        if "الطبيعة الواحدة" in query:
+            return {
+                "role": "assistant",
+                "content": "نؤمن بطبيعة واحدة لله الكلمة المتجسد [1].",
+                "status": "answered",
+                "topic_filter": topic,
+                "source_filter": src_label,
+                "user_query": query,
+                "citations": [
+                    {
+                        "index": 1,
+                        "doc_id": "nature_of_christ__02",
+                        "chunk_ids": ["nature_of_christ__02__chunk_01"],
+                        "question_title": "2- عقيدة كنيستنا القبطية الأرثوذكسية",
+                        "chapter_title": "2- عقيدة كنيستنا القبطية الأرثوذكسية",
+                        "book": "طبيعة المسيح",
+                        "book_title": "طبيعة المسيح",
+                        "author": "قداسة البابا شنودة الثالث",
+                        "source_type": "book",
+                        "section": "طبيعة المسيح",
+                        "references": [],
+                        "url": "https://st-takla.org/Nature-of-Christ_02.html",
+                        "excerpt": "نؤمن بطبيعة واحدة لله الكلمة المتجسد بلا اختلاط ولا امتزاج.",
+                    }
+                ],
+                "retrieved_chunks": [],
+                "verification": {"passed": True, "verified_verses": []},
+                "debug": {
+                    "status": "answered",
+                    "topic_filter": topic,
+                    "source_filter": src_label,
+                    "model": "gemini/gemini-3.5-flash-lite",
+                    "mode": "hybrid",
+                    "rerank_mode": "auto",
+                    "latency_ms": 210.0,
+                },
+            }
+        return {
+            "role": "assistant",
+            "content": ABSTENTION_MESSAGE,
+            "status": "abstained",
+            "topic_filter": topic,
+            "source_filter": src_label,
+            "user_query": query,
+            "citations": [],
+            "retrieved_chunks": [],
+            "verification": None,
+            "debug": {
+                "status": "abstained",
+                "topic_filter": topic,
+                "source_filter": src_label,
+                "model": "gemini/gemini-3.5-flash-lite",
+                "mode": "hybrid",
+                "rerank_mode": "auto",
+                "latency_ms": 95.0,
+            },
+        }
+
+    import streamlit as st
+
+    st.cache_data.clear()
+    st.cache_resource.clear()
+
+    with (
+        patch("src.ui_helpers.check_environment_readiness", return_value=ready_status),
+        patch("src.ui_helpers.load_corpus_summary", return_value=summary),
+        patch("src.ui_helpers.build_retriever", return_value=object()),
+        patch("src.ui_helpers.run_rag_query", side_effect=_capture_query),
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+        assert not at.exception
+
+        # 1. Select books-only filter + answer renders rich book citation provenance.
+        at.selectbox(key="source_filter").set_value(ui_helpers.SOURCE_FILTER_BOOKS_ONLY).run()
+        at.chat_input[0].set_value("ما هي عقيدة الطبيعة الواحدة؟").run()
+        assert not at.exception
+        assert captured_calls[-1]["source_filter"] == ui_helpers.SOURCE_FILTER_BOOKS_ONLY
+        assert any(
+            "قداسة البابا شنودة الثالث — كتاب «طبيعة المسيح»" in m.value for m in at.markdown
+        )
+
+        # 2. Combine Topic + specific Book -> abstained banner names BOTH active filters!
+        at.selectbox(key="topic_filter").set_value("الأسرار السبعة والكهنوت").run()
+        at.selectbox(key="source_filter").set_value("طبيعة المسيح").run()
+        at.chat_input[0].set_value("سؤال غير مطابق").run()
+        assert not at.exception
+        assert captured_calls[-1]["topic"] == "الأسرار السبعة والكهنوت"
+        assert captured_calls[-1]["source_filter"] == "طبيعة المسيح"
+        assert len(at.warning) == 1
+        assert "الأسرار السبعة والكهنوت" in at.warning[0].value
+        assert "كتاب «طبيعة المسيح»" in at.warning[0].value
+        assert "الكل" in at.warning[0].value

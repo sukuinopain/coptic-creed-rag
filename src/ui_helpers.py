@@ -45,6 +45,11 @@ SECRET_ENV_KEYS: tuple[str, ...] = (
 
 DEFAULT_FEEDBACK_PATH = Path("data/feedback.jsonl")
 
+# Unified sidebar Book/Source filter sentinel keys (prevents contradictory filter combinations).
+SOURCE_FILTER_ALL = "__all__"
+SOURCE_FILTER_BOOKS_ONLY = "__books_only__"
+SOURCE_FILTER_FAQS_ONLY = "__faqs_only__"
+
 FEEDBACK_REASONS: tuple[str, ...] = (
     "خطأ عقيدي أو مصطلحي",
     "مصدر غير دقيق",
@@ -95,6 +100,43 @@ class CorpusSummary:
     doc_count: int
     chunk_count: int
     topic_doc_counts: dict[str, int]
+    book_doc_counts: dict[str, int] = None  # type: ignore[assignment]
+    book_doc_count: int = 0
+    faq_doc_count: int = 0
+
+    def __post_init__(self) -> None:
+        if self.book_doc_counts is None:
+            object.__setattr__(self, "book_doc_counts", {})
+
+
+def resolve_source_filter(
+    selection: str | None,
+) -> tuple[str | None, str | None, str | None]:
+    """Map unified sidebar Book/Source selection to ``(source_type, book_title, display_label)``."""
+    if not selection or selection == SOURCE_FILTER_ALL:
+        return None, None, None
+    if selection == SOURCE_FILTER_BOOKS_ONLY:
+        return "book", None, "كتب قداسة البابا شنودة الثالث فقط"
+    if selection == SOURCE_FILTER_FAQS_ONLY:
+        return "faq", None, "الأسئلة والأجوبة فقط"
+    cleaned = selection.strip()
+    if not cleaned:
+        return None, None, None
+    return None, cleaned, f"كتاب «{cleaned}»"
+
+
+def format_citation_header(cite: Mapping[str, Any]) -> str:
+    """Render unified Arabic provenance headline for book chapters vs. FAQ entries."""
+    source_type = str(cite.get("source_type") or "faq")
+    book_title = str(cite.get("book_title") or cite.get("book") or "").strip()
+    chapter_title = str(cite.get("chapter_title") or cite.get("question_title") or "").strip()
+    author = str(cite.get("author") or "").strip()
+    if source_type in ("book", "book_qa") and book_title:
+        author_prefix = f"{author} — " if author else ""
+        if chapter_title and chapter_title != book_title:
+            return f"{author_prefix}كتاب «{book_title}» — {chapter_title}"
+        return f"{author_prefix}كتاب «{book_title}»"
+    return chapter_title or book_title
 
 
 def _read_streamlit_secrets() -> Mapping[str, Any]:
@@ -180,13 +222,23 @@ def check_environment_readiness(
 
 
 def load_corpus_summary(corpus_path: Path = DEFAULT_CORPUS_PATH) -> CorpusSummary:
-    """Compute unique doc counts, chunk count, and per-topic doc counts from ``corpus.jsonl``."""
+    """Compute doc/chunk counts and per-topic/per-book breakdowns from ``corpus.jsonl``."""
     path = Path(corpus_path)
     if not path.is_file():
-        return CorpusSummary(doc_count=0, chunk_count=0, topic_doc_counts={})
+        return CorpusSummary(
+            doc_count=0,
+            chunk_count=0,
+            topic_doc_counts={},
+            book_doc_counts={},
+            book_doc_count=0,
+            faq_doc_count=0,
+        )
 
     all_docs: set[str] = set()
+    book_docs_all: set[str] = set()
+    faq_docs_all: set[str] = set()
     docs_by_topic: dict[str, set[str]] = {}
+    docs_by_book: dict[str, set[str]] = {}
     chunk_count = 0
 
     try:
@@ -204,8 +256,23 @@ def load_corpus_summary(corpus_path: Path = DEFAULT_CORPUS_PATH) -> CorpusSummar
                 topic = str(row.get("topic") or "").strip()
                 if topic:
                     docs_by_topic.setdefault(topic, set()).add(doc_id)
+                source_type = str(row.get("source_type") or "faq").strip()
+                if source_type in ("book", "book_qa"):
+                    book_docs_all.add(doc_id)
+                    book_title = str(row.get("book_title") or row.get("book") or "").strip()
+                    if book_title:
+                        docs_by_book.setdefault(book_title, set()).add(doc_id)
+                else:
+                    faq_docs_all.add(doc_id)
     except (OSError, json.JSONDecodeError):
-        return CorpusSummary(doc_count=0, chunk_count=0, topic_doc_counts={})
+        return CorpusSummary(
+            doc_count=0,
+            chunk_count=0,
+            topic_doc_counts={},
+            book_doc_counts={},
+            book_doc_count=0,
+            faq_doc_count=0,
+        )
 
     sorted_topics = {
         topic: len(doc_ids)
@@ -214,10 +281,20 @@ def load_corpus_summary(corpus_path: Path = DEFAULT_CORPUS_PATH) -> CorpusSummar
             key=lambda kv: (-len(kv[1]), kv[0]),
         )
     }
+    sorted_books = {
+        title: len(doc_ids)
+        for title, doc_ids in sorted(
+            docs_by_book.items(),
+            key=lambda kv: (-len(kv[1]), kv[0]),
+        )
+    }
     return CorpusSummary(
         doc_count=len(all_docs),
         chunk_count=chunk_count,
         topic_doc_counts=sorted_topics,
+        book_doc_counts=sorted_books,
+        book_doc_count=len(book_docs_all),
+        faq_doc_count=len(faq_docs_all),
     )
 
 
@@ -292,6 +369,7 @@ def build_feedback_record(
         "retrieval_mode": str(debug.get("mode") or ""),
         "rerank_mode": str(debug.get("rerank_mode") or ""),
         "topic_filter": msg.get("topic_filter") or debug.get("topic_filter"),
+        "source_filter": msg.get("source_filter") or debug.get("source_filter"),
         "cited_doc_ids": cited_doc_ids,
         "verification_passed": (
             bool(verification.get("passed")) if isinstance(verification, Mapping) else None
@@ -383,6 +461,7 @@ def run_rag_query(
     dense_threshold: float,
     model_name: str,
     topic: str | None = None,
+    source_filter: str | None = None,
     top_k: int = DEFAULT_TOP_K,
     follow_up: FollowUpContext | None = None,
 ) -> dict[str, Any]:
@@ -397,12 +476,22 @@ def run_rag_query(
         rerank_mode=rerank_mode,
     )
     effective_topic = topic.strip() if topic and topic.strip() else None
-    result = generator.answer(query, topic=effective_topic, follow_up=follow_up)
+    source_type, book_title, source_label = resolve_source_filter(source_filter)
+    result = generator.answer(
+        query,
+        topic=effective_topic,
+        book_title=book_title,
+        source_type=source_type,
+        follow_up=follow_up,
+    )
     payload = serialize_generation_result(result)
     payload["user_query"] = query
     if effective_topic and not payload.get("topic_filter"):
         payload["topic_filter"] = effective_topic
         payload["debug"]["topic_filter"] = effective_topic
+    if source_label:
+        payload["source_filter"] = source_label
+        payload["debug"]["source_filter"] = source_label
     if result.followup_type == "clarification" and follow_up is not None:
         payload["root_query"] = follow_up.previous_query
         if follow_up.previous_question_title and not payload.get("topic_title"):
@@ -414,14 +503,24 @@ def run_rag_query(
 
 def serialize_generation_result(result: GenerationResult) -> dict[str, Any]:
     """Convert ``GenerationResult`` into a plain Session State dict with source excerpts."""
-    chunk_text_by_id: dict[str, str] = {}
+    chunk_by_id: dict[str, Any] = {}
     if result.retrieval is not None:
         for ch in result.retrieval.chunks:
-            chunk_text_by_id[ch.chunk_id] = ch.text_display
+            chunk_by_id[ch.chunk_id] = ch
 
     citations_payload: list[dict[str, Any]] = []
     for cite in result.citations:
-        excerpts = [chunk_text_by_id[cid] for cid in cite.chunk_ids if cid in chunk_text_by_id]
+        seen_parents: set[str] = set()
+        excerpts: list[str] = []
+        for cid in cite.chunk_ids:
+            ch = chunk_by_id.get(cid)
+            if ch is None:
+                continue
+            pid = ch.parent_id or ch.chunk_id
+            if pid in seen_parents:
+                continue
+            seen_parents.add(pid)
+            excerpts.append((ch.parent_text or "").strip() or ch.text_display)
         citations_payload.append(
             {
                 "index": cite.index,
@@ -429,6 +528,10 @@ def serialize_generation_result(result: GenerationResult) -> dict[str, Any]:
                 "chunk_ids": list(cite.chunk_ids),
                 "question_title": cite.question_title,
                 "book": cite.book,
+                "book_title": cite.book_title or cite.book,
+                "chapter_title": cite.chapter_title or cite.question_title,
+                "author": cite.author,
+                "source_type": cite.source_type,
                 "section": cite.section,
                 "references": list(cite.references),
                 "url": cite.url,
@@ -449,12 +552,21 @@ def serialize_generation_result(result: GenerationResult) -> dict[str, Any]:
         }
 
     topic_filter = result.retrieval.topic_filter if result.retrieval else None
+    source_filter_label: str | None = None
+    if result.retrieval is not None:
+        if result.retrieval.book_title_filter:
+            source_filter_label = f"كتاب «{result.retrieval.book_title_filter}»"
+        elif result.retrieval.source_type_filter == "book":
+            source_filter_label = "كتب قداسة البابا شنودة الثالث فقط"
+        elif result.retrieval.source_type_filter == "faq":
+            source_filter_label = "الأسئلة والأجوبة فقط"
     debug_info: dict[str, Any] = {
         "status": result.status,
         "is_followup": result.is_followup,
         "followup_type": result.followup_type,
         "simplification_level": result.simplification_level,
         "topic_filter": topic_filter,
+        "source_filter": source_filter_label,
         "model": result.model,
         "latency_ms": round(result.latency_ms, 1),
         "mode": result.retrieval.mode if result.retrieval else "pre_routing",
@@ -499,6 +611,7 @@ def serialize_generation_result(result: GenerationResult) -> dict[str, Any]:
         "followup_type": result.followup_type,
         "simplification_level": result.simplification_level,
         "topic_filter": topic_filter,
+        "source_filter": source_filter_label,
         "topic_title": topic_title,
         "root_query": result.query,
         "user_query": result.query,

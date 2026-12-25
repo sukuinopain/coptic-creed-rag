@@ -51,15 +51,37 @@ RAW_BOOK_ALIASES: dict[str, tuple[str, ...]] = {
     "2sam": ("2 صموئيل", "2صم", "صموئيل الثاني", "صموئيل الثانى", "2 صم"),
     "1kgs": ("1 ملوك", "1مل", "ملوك الأول", "ملوك الاول", "1 مل"),
     "2kgs": ("2 ملوك", "2مل", "ملوك الثاني", "ملوك الثانى", "2 مل"),
-    "1chr": ("1 أخبار", "1أخ", "1 اخ", "أخبار الأيام الأول", "1 اخبار"),
-    "2chr": ("2 أخبار", "2أخ", "2 اخ", "أخبار الأيام الثاني", "2 اخبار"),
+    "1chr": (
+        "1 أخبار",
+        "1أخ",
+        "1 اخ",
+        "1أي",
+        "1 أي",
+        "1اي",
+        "1 اي",
+        "أخبار الأيام الأول",
+        "أخبار الأيام الأولى",
+        "1 اخبار",
+    ),
+    "2chr": (
+        "2 أخبار",
+        "2أخ",
+        "2 اخ",
+        "2أي",
+        "2 أي",
+        "2اي",
+        "2 اي",
+        "أخبار الأيام الثاني",
+        "أخبار الأيام الثانية",
+        "2 اخبار",
+    ),
     "ezra": ("عزرا", "عز"),
     "neh": ("نحميا", "نح"),
     "tob": ("طوبيا", "طو"),
     "jdt": ("يهوديت", "يهو"),
     "esth": ("أستير", "استير", "أس", "اس"),
     "job": ("أيوب", "ايوب", "أي", "اي"),
-    "ps": ("مزمور", "مزامير", "المزامير", "مز"),
+    "ps": ("مزمور", "المزمور", "مزامير", "المزامير", "مز"),
     "prov": ("أمثال", "امثال", "الأمثال", "أم", "ام"),
     "eccl": ("جامعة", "الجامعة", "جا"),
     "song": ("نشيد الأنشاد", "نشيد الانشاد", "نشيد", "نش"),
@@ -72,7 +94,7 @@ RAW_BOOK_ALIASES: dict[str, tuple[str, ...]] = {
     "ezek": ("حزقيال", "حز"),
     "dan": ("دانيال بالتتمة", "دانيال", "دا"),
     "hos": ("هوشع", "هو"),
-    "joel": ("يوئيل", "يوئ"),
+    "joel": ("يوئيل", "يوئ", "يوء"),
     "amos": ("عاموس", "عا"),
     "obad": ("عوبديا", "عو"),
     "jonah": ("يونان", "يون"),
@@ -90,11 +112,11 @@ RAW_BOOK_ALIASES: dict[str, tuple[str, ...]] = {
     "mark": ("مرقس", "مر"),
     "luke": ("لوقا", "لو"),
     "john": ("يوحنا", "يو"),
-    "acts": ("أعمال الرسل", "اعمال الرسل", "أعمال", "اعمال", "أع", "اع"),
+    "acts": ("أعمال الرسل", "اعمال الرسل", "الأعمال", "الاعمال", "أعمال", "اعمال", "أع", "اع"),
     "rom": ("رومية", "روميه", "رو"),
     "1cor": ("1 كورنثوس", "1كو", "1 كو", "كورنثوس الأولى", "كورنثوس الاولى"),
     "2cor": ("2 كورنثوس", "2كو", "2 كو", "كورنثوس الثانية", "كورنثوس الثانيه"),
-    "gal": ("غلاطية", "غلاطيه", "غل"),
+    "gal": ("غلاطية", "غلاطيه", "غلا", "غل"),
     "eph": ("أفسس", "افسس", "أف", "اف"),
     "phil": ("فيلبي", "في"),
     "col": ("كولوسي", "كو"),
@@ -135,15 +157,19 @@ for _canon, _aliases in RAW_BOOK_ALIASES.items():
         if re.match(r"^[123]\s+", _norm):
             BOOK_ALIAS_TO_CANONICAL[re.sub(r"^([123])\s+", r"\1", _norm)] = _canon
 
-# Verbose Arabic book prefixes frequently used on st-takla.org (normalized form).
+# Verbose Arabic book prefixes frequently used on st-takla.org & Pope Shenouda's books (normalized).
 VERBOSE_BOOK_PREFIX_RE = re.compile(
     r"^(?:"
+    r"(?:انظر|راجع|قارن)\s+(?:ايضا\s+)?|"
     r"سفر\s+|"
     r"انجيل\s+(?:معلمنا\s+)?|"
-    r"رساله\s+(?:معلمنا\s+|القديس\s+)?(?:بولس\s+الرسول\s+|بطرس\s+الرسول\s+|يوحنا\s+الرسول\s+)?"
-    r"(?:الاولي\s+|الثانيه\s+|الثالثه\s+)?(?:الي\s+|اهل\s+|الي\s+اهل\s+)?"
+    r"رساله\s+(?:معلمنا\s+|القديس\s+)?(?:بولس\s+الرسول\s+)?"
+    r"(?:الاولي\s+|الثانيه\s+|الثالثه\s+)?(?:الي\s+اهل\s+|الي\s+|اهل\s+)?"
     r")+"
 )
+
+# Inline honorific titles inside epistle book names like "بطرس الرسول الأولى" -> "بطرس الأولى".
+APOSTLE_TITLE_RE = re.compile(r"\b(?:الرسول|البشير|النبي|الانجيلي)\b")
 
 # Recognize ordinal words in verbose prefixes like "رسالة بولس الرسول الثانية إلى تيموثاوس".
 ORDINAL_PREFIX_RE = re.compile(r"\b(الاولي|الاول|الثانيه|الثاني|الثالثه|الثالث)\b")
@@ -339,6 +365,7 @@ def _resolve_book_alias(raw_prefix: str) -> str | None:
             ordinal_num = "3"
 
     stripped = VERBOSE_BOOK_PREFIX_RE.sub("", norm).strip()
+    stripped = re.sub(r"\s+", " ", APOSTLE_TITLE_RE.sub("", stripped)).strip()
     if stripped in BOOK_ALIAS_TO_CANONICAL:
         if ordinal_num and f"{ordinal_num} {stripped}" in BOOK_ALIAS_TO_CANONICAL:
             return BOOK_ALIAS_TO_CANONICAL[f"{ordinal_num} {stripped}"]
@@ -346,6 +373,12 @@ def _resolve_book_alias(raw_prefix: str) -> str | None:
 
     if ordinal_num and f"{ordinal_num} {stripped}" in BOOK_ALIAS_TO_CANONICAL:
         return BOOK_ALIAS_TO_CANONICAL[f"{ordinal_num} {stripped}"]
+
+    # Handle verbose epistle targets like "رسالة بولس الرسول الأولى إلى أهل كورنثوس" -> "1 كورنثوس".
+    if ordinal_num:
+        no_ord = re.sub(r"\s+", " ", ORDINAL_PREFIX_RE.sub("", stripped)).strip()
+        if f"{ordinal_num} {no_ord}" in BOOK_ALIAS_TO_CANONICAL:
+            return BOOK_ALIAS_TO_CANONICAL[f"{ordinal_num} {no_ord}"]
 
     # Trailing book token match (handles non-parenthetical prose right before "مت 16: 19").
     tokens = stripped.split()
@@ -374,18 +407,24 @@ def _extract_refs_from_segment(
         prefix = segment[pos : match.start()].strip(" ،,؛;-–—()[]\"'«»")
         pos = match.end()
 
+        chapter = int(match.group("ch").translate(ARABIC_INDIC_TO_ASCII))
         resolved = _resolve_book_alias(prefix) if prefix else None
+        # Bare "مل" (without book number 1/2) appears in Pope Shenouda's books for Malachi
+        # (which has 4 chapters); guard with 1 <= chapter <= 4 so bare "مل" never collides
+        # with Kings (1مل / 2مل are already explicitly mapped to 1kgs / 2kgs).
+        if resolved is None and prefix and _norm_book_text(prefix) == "مل" and 1 <= chapter <= 4:
+            resolved = "mal"
+
         if resolved is not None:
             current_book = resolved
         elif prefix and any(ch.isalpha() for ch in prefix):
-            # Unrecognized non-empty label (e.g., "سورة البقرة" or prose) -> do not inherit.
+            # Unrecognized non-empty label (e.g., "سورة البقرة" or patristic citation) -> stop.
             current_book = None
             continue
 
         if current_book is None:
             continue
 
-        chapter = int(match.group("ch").translate(ARABIC_INDIC_TO_ASCII))
         verses = _parse_verse_set(match.group("vs"))
         if not verses:
             continue

@@ -123,3 +123,35 @@ def test_verify_answer_detects_and_strips_ungrounded_bible_citations() -> None:
     assert "(يو 20: 21)" in stripped
     assert "يو 3: 16" not in stripped
     assert "مت 99: 99" not in stripped
+
+
+def test_pope_shenouda_book_citation_variants_and_patristic_ignores() -> None:
+    book_sources = [
+        "لبستم المسيح (غلا 3: 27) وكذلك (انظر أيضًا غلا 2: 17) و(1أي 18: 10) و(2أي20:4). "
+        "وأسكب روحي (يوء 2: 28) وفي (المزمور 82: 6-7) و(سفر الأعمال 31:28). "
+        "وبحسب (رسالة بطرس الرسول الأولى 5: 13) "
+        "و(رسالة بولس الرسول الأولى إلى أهل كورنثوس 11: 23). "
+        "ومكتوبة أمامه في سفر التذكرة (مل 3: 16) وأيضًا (1 مل 11: 34) و(2مل 2: 11)."
+    ]
+    answer = (
+        "تشهد الآيات في (غل 3: 27) و(غلا 2: 17) و(1أخ 18: 10) و(2 أخبار 4: 20) "
+        "و(يوئيل 2: 28) و(مز 82: 6) و(أع 28: 31) و(1بط 5: 13) و(1كو 11: 23) "
+        "و(ملا 3: 16) و(1مل 11: 34) و(2 ملوك 2: 11) [1]."
+    )
+    _, report = verify_answer(answer, book_sources, strip_ungrounded=False)
+    assert report.passed is True
+    assert report.ungrounded_verses == []
+    assert len(report.verified_verses) == 12
+
+    # Bare "مل" with chapter > 4 (e.g., Kings chapter 18) must NOT be misclassified as Malachi.
+    assert extract_bible_refs("(مل 18: 21)", parenthetical_only=True) == []
+    # Numbered Kings citations stay strictly 1kgs / 2kgs.
+    kings_refs = extract_bible_refs("(1مل 11: 34) (2 مل 2: 11)", parenthetical_only=True)
+    assert [(r.book, r.chapter) for r in kings_refs] == [("1kgs", 11), ("2kgs", 2)]
+
+    # Patristic / conciliar references must NOT be falsely parsed as Bible verses.
+    patristic = extract_bible_refs(
+        "(تفسير متى مقالة 11:4) (قرطاجنة: 7) (مجمع نيقية 325 م.)",
+        parenthetical_only=True,
+    )
+    assert patristic == []

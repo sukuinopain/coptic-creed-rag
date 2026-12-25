@@ -167,20 +167,24 @@ DIRECT_PASTORAL_PHRASES: tuple[str, ...] = (
 )
 
 PERSONAL_CUE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?:^|\s)(?:انا|عندي|بقالي|وقعت|عملت|ارتكبت|غلطت|اخطات)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:خايف|خايفه|مكسوف|مكسوفه|حاسس|حاسه|محبط|مكتيب)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:مراتي|زوجتي|جوزي|زوجي|خطيبي|خطيبتي)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:تنصحني|ساعدني|اعمل ايه|اتصرف ازاي|ماذا افعل)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:مش قادر|مش قادره|لا استطيع|هل ربنا هيسامحني|هل الله يسامحني)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:حياتي الروحيه|مع ابونا|اقول لابونا|لأب اعترافي|لاب اعترافي)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?(?:انا|عندي|بقالي|وقعت|عملت|ارتكبت|غلطت|اخطات)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?(?:خايف|خايفه|مكسوف|مكسوفه|حاسس|حاسه|محبط|مكتيب)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?(?:مراتي|زوجتي|جوزي|زوجي|خطيبي|خطيبتي)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?(?:تنصحني|ساعدني|اعمل ايه|اتصرف ازاي|ماذا افعل)(?:\s|$)"),
+    re.compile(
+        r"(?:^|\s)و?(?:مش قادر|مش قادره|لا استطيع|هل ربنا هيسامحني|هل الله يسامحني)(?:\s|$)"
+    ),
+    re.compile(r"(?:^|\s)و?(?:حياتي الروحيه|مع ابونا|اقول لابونا|لأب اعترافي|لاب اعترافي)(?:\s|$)"),
 )
 
 PASTORAL_TOPIC_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?:^|\s)(?:خطيه|خطايا|ذنب|ذنوب|غلطت|اخطات|ادمان)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:اعترف|الاعتراف|اعتراف|ابونا|اب الاعتراف)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:اتناول|التناول|اتوب|توبه|يسامحني|هيسامحني|يغفر لي)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:طلاق|الطلاق|خيانه|زوجيه|ب?اكتياب|انتحار|ب?ياس|ب?تانيب ضمير)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:حياتي الروحيه|ب?فتور روحي|علاقتي بربنا)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?ب?(?:خطيه|خطايا|ذنب|ذنوب|غلطت|اخطات|ادمان)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?(?:اعترف|الاعتراف|اعتراف|ابونا|اب الاعتراف)(?:\s|$)"),
+    re.compile(r"(?:^|\s)و?(?:اتناول|التناول|اتوب|توبه|يسامحني|هيسامحني|يغفر لي)(?:\s|$)"),
+    re.compile(r"(?:^|\s)[وب]?(?:طلاق|الطلاق|خيانه|زوجيه|اكتياب|انتحار|ياس|تانيب ضمير)(?:\s|$)"),
+    re.compile(
+        r"(?:^|\s)[وب]?(?:حياتي الروحيه|فتور(?:\s+روحي)?|علاقتي بربنا|بعيد عن ربنا)(?:\s|$)"
+    ),
 )
 
 # First-person family/marital relationship cues paired with conflict/counseling markers.
@@ -402,7 +406,7 @@ class RetrieverProtocol(Protocol):
 
 @dataclass(frozen=True)
 class Citation:
-    """Verified citation mapped from a deduplicated corpus Q&A document."""
+    """Verified citation mapped from a deduplicated corpus Q&A or book chapter document."""
 
     index: int
     doc_id: str
@@ -412,6 +416,23 @@ class Citation:
     section: str
     references: list[str]
     url: str
+    author: str | None = None
+    book_title: str = ""
+    chapter_title: str = ""
+    source_type: str = "faq"
+
+    def format_provenance(self) -> str:
+        """Render clean Arabic provenance string distinguishing books from FAQs."""
+        book_label = (self.book_title or self.book or "").strip()
+        chapter_label = (self.chapter_title or self.question_title or "").strip()
+        if self.source_type in ("book", "book_qa") and book_label:
+            author_prefix = f"{self.author} — " if self.author else ""
+            if chapter_label and chapter_label != book_label:
+                return f"{author_prefix}كتاب «{book_label}» — {chapter_label}"
+            return f"{author_prefix}كتاب «{book_label}»"
+        if book_label and self.question_title != book_label:
+            return f"{self.question_title} — {book_label}"
+        return self.question_title or book_label
 
 
 @dataclass
@@ -426,6 +447,23 @@ class _GroupedSource:
     section: str
     references: list[str]
     url: str
+    author: str | None = None
+    book_title: str = ""
+    chapter_title: str = ""
+    source_type: str = "faq"
+
+    def format_provenance(self) -> str:
+        """Render clean Arabic provenance string distinguishing books from FAQs."""
+        book_label = (self.book_title or self.book or "").strip()
+        chapter_label = (self.chapter_title or self.question_title or "").strip()
+        if self.source_type in ("book", "book_qa") and book_label:
+            author_prefix = f"{self.author} — " if self.author else ""
+            if chapter_label and chapter_label != book_label:
+                return f"{author_prefix}كتاب «{book_label}» — {chapter_label}"
+            return f"{author_prefix}كتاب «{book_label}»"
+        if book_label and self.question_title != book_label:
+            return f"{self.question_title} — {book_label}"
+        return self.question_title or book_label
     excerpts: list[str] = field(default_factory=list)
 
 
@@ -464,10 +502,7 @@ class GenerationResult:
             return ""
         lines = ["المصادر:"]
         for cite in self.citations:
-            parts = [f"[{cite.index}] {cite.question_title}"]
-            if cite.book:
-                parts.append(f"— {cite.book}")
-            line = " ".join(parts)
+            line = f"[{cite.index}] {cite.format_provenance()}"
             if cite.references:
                 refs_joined = "؛ ".join(cite.references)
                 line += f" (المراجع: {refs_joined})"
@@ -746,7 +781,7 @@ def is_topical_followup(query: str) -> bool:
 
 
 def deduplicate_sources(chunks: list[RetrievedChunk]) -> list[_GroupedSource]:
-    """Group retrieved chunks by unique ``doc_id``/``url`` in order of first appearance."""
+    """Group retrieved chunks by unique ``doc_id``/``url`` and deduplicate expanded parents."""
     grouped: list[_GroupedSource] = []
     by_key: dict[str, _GroupedSource] = {}
     ordered_chunks_by_key: dict[str, list[RetrievedChunk]] = {}
@@ -763,6 +798,10 @@ def deduplicate_sources(chunks: list[RetrievedChunk]) -> list[_GroupedSource]:
                 section=chunk.section,
                 references=list(chunk.references),
                 url=chunk.url,
+                author=chunk.author,
+                book_title=chunk.book_title or chunk.book,
+                chapter_title=chunk.chapter_title or chunk.question_title,
+                source_type=chunk.source_type,
             )
             by_key[key] = source
             grouped.append(source)
@@ -770,10 +809,20 @@ def deduplicate_sources(chunks: list[RetrievedChunk]) -> list[_GroupedSource]:
         ordered_chunks_by_key[key].append(chunk)
 
     for key, source in by_key.items():
-        # Order chunks from the same Q&A sequentially by chunk_index for coherent reading.
+        # Order chunks sequentially by chunk_index and deduplicate expanded parent passages.
         doc_chunks = sorted(ordered_chunks_by_key[key], key=lambda c: c.chunk_index)
         source.chunk_ids = [c.chunk_id for c in doc_chunks]
-        source.excerpts = [c.text_display for c in doc_chunks]
+        seen_parent_ids: set[str] = set()
+        excerpts: list[str] = []
+        for ch in doc_chunks:
+            pid = ch.parent_id or ch.chunk_id
+            if pid in seen_parent_ids:
+                continue
+            seen_parent_ids.add(pid)
+            passage = (ch.parent_text or "").strip() or ch.text_display
+            if passage:
+                excerpts.append(passage)
+        source.excerpts = excerpts
 
     return grouped
 
@@ -782,13 +831,22 @@ def build_user_prompt(query: str, sources: list[_GroupedSource]) -> str:
     """Format the user question and numbered unique sources for grounded generation."""
     blocks: list[str] = [f"سؤال المستخدم:\n{query.strip()}", "\nالمصادر المرفقة:"]
     for src in sources:
+        source_kind = "كتاب لاهوتي" if src.source_type in ("book", "book_qa") else "سؤال وجواب"
         header_lines = [
-            f"[المصدر {src.source_id}]",
-            f"العنوان: {src.question_title}",
+            f"[المصدر {src.source_id}] ({source_kind})",
+            f"العنوان/الفصل: {src.chapter_title or src.question_title}",
         ]
-        if src.book or src.section:
-            book_section = " — ".join(part for part in (src.book, src.section) if part)
-            header_lines.append(f"الكتاب/القسم: {book_section}")
+        if src.author:
+            header_lines.append(f"المؤلف: {src.author}")
+        book_label = src.book_title or src.book
+        if book_label or src.section:
+            book_section = " — ".join(
+                part
+                for part in (book_label, src.section if src.section != book_label else "")
+                if part
+            )
+            if book_section:
+                header_lines.append(f"الكتاب/القسم: {book_section}")
         if src.references:
             header_lines.append(f"المراجع: {'؛ '.join(src.references)}")
         header_lines.append("النص:")
@@ -941,6 +999,14 @@ def validate_and_remap_citations(
     if clean_status == "abstained":
         return "abstained", clean_answer or ABSTENTION_MESSAGE, []
 
+    # Normalize grouped inline citations like "[1, 2]" or "[1، 3]" into "[1][2]" so
+    # every source index is validated, deduplicated, and remapped cleanly.
+    clean_answer = re.sub(
+        r"\[\s*(\d+(?:\s*[,،]\s*\d+)+)\s*\]",
+        lambda m: "".join(f"[{n.strip()}]" for n in re.split(r"[,،]", m.group(1)) if n.strip()),
+        clean_answer,
+    )
+
     # status == "answered": verify every cited ID is within 1..len(sources).
     source_by_id = {src.source_id: src for src in sources}
     valid_ids_ordered: list[int] = []
@@ -993,6 +1059,10 @@ def validate_and_remap_citations(
             section=source_by_id[old_id].section,
             references=list(source_by_id[old_id].references),
             url=source_by_id[old_id].url,
+            author=source_by_id[old_id].author,
+            book_title=source_by_id[old_id].book_title,
+            chapter_title=source_by_id[old_id].chapter_title,
+            source_type=source_by_id[old_id].source_type,
         )
         for old_id, new_idx in remap.items()
     ]
@@ -1022,14 +1092,14 @@ class GroundedGenerator:
         self.temperature = temperature
 
     def _collect_grounding_texts(self, chunks: list[RetrievedChunk]) -> list[str]:
-        """Collect all ground-truth texts (chunk prose + explicit references) for verification."""
+        """Collect expanded parent texts, child texts, and references for verse verification."""
         texts: list[str] = []
+        seen: set[str] = set()
         for ch in chunks:
-            if ch.text_display:
-                texts.append(ch.text_display)
-            for ref in ch.references:
-                if ref:
-                    texts.append(ref)
+            for candidate in (ch.parent_text, ch.text_display, *ch.references):
+                if candidate and candidate not in seen:
+                    seen.add(candidate)
+                    texts.append(candidate)
         return texts
 
     def _generate_and_verify(
@@ -1106,6 +1176,9 @@ class GroundedGenerator:
         use_reranker: bool | None = None,
         rerank_mode: RerankMode | None = None,
         topic: str | None = None,
+        author: str | None = None,
+        book_title: str | None = None,
+        source_type: str | None = None,
         follow_up: FollowUpContext | None = None,
     ) -> GenerationResult:
         """Answer a query strictly from retrieved corpus chunks with verified citations."""
@@ -1228,6 +1301,12 @@ class GroundedGenerator:
         }
         if topic is not None:
             search_kwargs["topic"] = topic
+        if author is not None:
+            search_kwargs["author"] = author
+        if book_title is not None:
+            search_kwargs["book_title"] = book_title
+        if source_type is not None:
+            search_kwargs["source_type"] = source_type
         retrieval = self.retriever.search(search_query, **search_kwargs)
 
         # Layer 1: Deterministic confidence short-circuit (zero LLM cost, zero hallucination).

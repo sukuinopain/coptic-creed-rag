@@ -17,8 +17,10 @@ from src.preprocess import (
     TOPIC_TRINITY,
     VALID_TOPICS,
     chunk_record,
+    chunk_record_with_parents,
     classify_topic,
     clean_display_text,
+    compute_chunk_content_hash,
     extract_trailing_overlap,
     normalize_arabic_search,
     preprocess_corpus,
@@ -42,6 +44,12 @@ EXPECTED_SCHEMA_KEYS = {
     "word_count",
     "text_display",
     "text_search",
+    "parent_id",
+    "source_type",
+    "book_id",
+    "book_title",
+    "chapter_title",
+    "content_hash",
 }
 
 
@@ -320,3 +328,91 @@ def test_long_question_header_capped_and_extra_site_plugs_stripped() -> None:
     cleaned = clean_display_text(plug_sample)
     assert "موقع الأنبا تكلا" not in cleaned
     assert "(يو 3: 13)" in cleaned
+
+
+def test_book_parent_child_chunking_writes_parents_jsonl_and_content_hash(
+    tmp_path: Path,
+) -> None:
+    # Build a ~1,050-word multi-paragraph theological book chapter.
+    paras = []
+    for idx in range(1, 13):
+        p = (
+            f"الفقرة اللاهوتية {idx} تشرح عقيدة الطبيعة الواحدة لله الكلمة المتجسد "
+            "في تعليم القديس كيرلس الكبير والكنيسة القبطية الأرثوذكسية بوضوح عميق. "
+            f"ويؤكد الكتاب المقدس في المقطع {idx} أن اللاهوت اتحد بالناسوت بغير اختلاط "
+            "ولا امتزاج ولا تغيير ولا انفصال منذ لحظة التجسد الإلهي وإلى الأبد. "
+            f"وهذه الفكرة الجوهرية رقم {idx} توضح تمامًا وحدة شخص السيد المسيح الفادي "
+            "والكفارة الأبدية التي قدمها على الصليب من أجل خلاص البشرية كلها. "
+            f"وتختم الفقرة {idx} بالاستشهاد بشهادة الإنجيل المقدس وآباء الكنيسة الأولى."
+        )
+        paras.append(p)
+
+    book_record = {
+        "doc_id": "nature_of_christ__ch01__1234abcd",
+        "url": "https://st-takla.org/books/nature-of-christ/01.html",
+        "book": "طبيعة المسيح",
+        "book_id": "nature_of_christ",
+        "book_title": "طبيعة المسيح",
+        "chapter_title": "الطبيعة الواحدة للكلمة المتجسد",
+        "section": "طبيعة المسيح",
+        "source_type": "book",
+        "author": "قداسة البابا شنودة الثالث",
+        "question_number": 1,
+        "question_title": "الطبيعة الواحدة للكلمة المتجسد",
+        "question_text": "الطبيعة الواحدة للكلمة المتجسد",
+        "answer_text": "\n\n".join(paras),
+        "references": ["كتاب طبيعة المسيح - البابا شنودة الثالث"],
+    }
+
+    children, parents = chunk_record_with_parents(book_record)
+    assert len(parents) >= 2
+    assert len(children) > len(parents)
+
+    parent_ids = {p.parent_id for p in parents}
+    for parent in parents:
+        assert 200 <= parent.word_count <= 650
+        assert parent.book_title == "طبيعة المسيح"
+        assert parent.author == "قداسة البابا شنودة الثالث"
+
+    for child in children:
+        assert child.parent_id in parent_ids
+        assert child.source_type == "book"
+        assert child.word_count <= 280
+        assert len(child.content_hash) == 16
+
+    # Deterministic content_hash changes when text or topic changes.
+    h1 = compute_chunk_content_hash(
+        text_display="نص أ",
+        topic=TOPIC_INCARNATION,
+        author="البابا شنودة",
+        book_title="طبيعة المسيح",
+        chapter_title="فصل 1",
+        source_type="book",
+        parent_id="p1",
+    )
+    h2 = compute_chunk_content_hash(
+        text_display="نص ب",
+        topic=TOPIC_INCARNATION,
+        author="البابا شنودة",
+        book_title="طبيعة المسيح",
+        chapter_title="فصل 1",
+        source_type="book",
+        parent_id="p1",
+    )
+    assert h1 != h2
+
+    # preprocess_corpus writes both corpus.jsonl and sibling parents.jsonl in UTF-8.
+    in_path = tmp_path / "extracted.jsonl"
+    out_corpus = tmp_path / "corpus.jsonl"
+    out_parents = tmp_path / "parents.jsonl"
+    in_path.write_text(json.dumps(book_record, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    preprocess_corpus(input_path=in_path, output_path=out_corpus)
+    assert out_corpus.is_file()
+    assert out_parents.is_file()
+    loaded_parents = [
+        json.loads(line)
+        for line in out_parents.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(loaded_parents) == len(parents)

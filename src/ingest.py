@@ -30,6 +30,8 @@ DEFAULT_OUTPUT_PATH = Path("data/raw/extracted.jsonl")
 DEFAULT_BOOK = "موقع الأنبا تكلا هيمانوت - قسم الأسئلة والأجوبة"
 EMAILS_SERIES_BOOK = "سنوات مع إيميلات الناس! (موقع الأنبا تكلا هيمانوت)"
 DEFAULT_SECTION = "أسئلة لاهوتية وعقيدية"
+DEFAULT_FAQ_AUTHOR = "موقع الأنبا تكلاهيمانوت"
+DEFAULT_FAQ_BOOK_ID = "st_takla_faq_theology"
 DEFAULT_AUTHOR: str | None = None
 DEFAULT_DELAY_SECONDS = 1.5
 DEFAULT_TIMEOUT_SECONDS = 20
@@ -168,7 +170,7 @@ class SourceEntry:
 
 @dataclass
 class ExtractedRecord:
-    """Structured raw Q&A record written to ``data/raw/extracted.jsonl``."""
+    """Structured raw Q&A or book-chapter record written to ``data/raw/extracted.jsonl``."""
 
     doc_id: str
     url: str
@@ -183,6 +185,11 @@ class ExtractedRecord:
     raw_html_path: str
     encoding: str
     fetched_at: str
+    source_type: str = "faq"
+    book_id: str = DEFAULT_FAQ_BOOK_ID
+    book_title: str = ""
+    chapter_title: str = ""
+    default_topic: str | None = None
 
 
 @dataclass
@@ -867,7 +874,7 @@ def parse_html_document(
         url=entry.url,
         book=book,
         section=section,
-        author=author,
+        author=author or DEFAULT_FAQ_AUTHOR,
         question_number=question_number,
         question_title=question_title,
         question_text=question_text,
@@ -876,6 +883,10 @@ def parse_html_document(
         raw_html_path=raw_html_path.as_posix(),
         encoding=encoding,
         fetched_at=fetched_at,
+        source_type="faq",
+        book_id=DEFAULT_FAQ_BOOK_ID,
+        book_title=book,
+        chapter_title=question_title,
     )
     diagnostics = ParseDiagnostics(
         meta_charset=meta_charset,
@@ -1018,6 +1029,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Also write extracted.jsonl when running with --inspect-first.",
     )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help="Optional books_manifest.json path to ingest theological books alongside FAQs.",
+    )
+    parser.add_argument(
+        "--books-only",
+        action="store_true",
+        help="Ingest only books from --manifest (skip data/sources.txt FAQs).",
+    )
     return parser
 
 
@@ -1029,13 +1051,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.reparse_cached and args.force_refresh:
         parser.error("--reparse-cached and --force-refresh cannot be used together.")
 
-    try:
-        entries = load_sources(args.sources)
-    except FileNotFoundError as exc:
-        print(f"[ERROR] {exc}", file=sys.stderr)
-        return 1
+    entries: list[SourceEntry] = []
+    if not args.books_only:
+        try:
+            entries = load_sources(args.sources)
+        except FileNotFoundError as exc:
+            if args.manifest is None:
+                print(f"[ERROR] {exc}", file=sys.stderr)
+                return 1
 
-    if not entries:
+    if not entries and args.manifest is None:
         print(
             f"[INFO] No URLs found in {args.sources}. "
             "Paste verified URLs (one per line) and re-run.",
@@ -1120,6 +1145,19 @@ def main(argv: list[str] | None = None) -> int:
                 f"enc={diag.detected_encoding} | split={diag.split_mode} | "
                 f"title={_preview(record.question_title, 70)}"
             )
+
+    if args.manifest is not None and not inspect_mode:
+        from src.adapters import ingest_manifest
+
+        book_records = ingest_manifest(
+            manifest_path=args.manifest,
+            html_dir=args.html_dir,
+            delay=args.delay,
+            reparse_cached=args.reparse_cached,
+            force_refresh=args.force_refresh,
+            limit_per_book=args.limit,
+        )
+        records.extend(book_records)
 
     should_write = (not inspect_mode) or args.write
     if should_write and records:

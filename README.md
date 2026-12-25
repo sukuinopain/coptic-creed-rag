@@ -1,132 +1,172 @@
 # Coptic Orthodox Creed RAG Assistant (مساعد العقيدة القبطية الأرثوذكسية)
 
-An Arabic **Retrieval-Augmented Generation (RAG)** system for Coptic Orthodox Theology & Dogma Q&As (`v1.5`). Built with a **Search-First, Zero-Hallucination & Deterministic Verification** architecture, it supports both **Modern Standard Arabic (MSA)** and **Egyptian Colloquial Arabic**, filters consistently across 7 doctrinal topics, handles multi-turn clarification and elliptical topical follow-ups without OOS leakage, deterministically verifies cited Bible references and Arabic theological terms, abstains cleanly on out-of-scope queries, and warmly routes personal confession or marital/family pastoral questions to a Father of Confession (**أب الاعتراف**).
+An Arabic **Parent-Child Retrieval-Augmented Generation (RAG)** system over a **673-document Coptic Orthodox Deep Theological Library (`v2.0`)** — combining **8 complete dogmatic books by H.H. Pope Shenouda III (`554` chapters)** with **`119` verified St-Takla.org Theology & Dogma Q&As**.
+
+Built with a **Search-First, Zero-Hallucination & Deterministic Verification** architecture, it supports both **Modern Standard Arabic (MSA)** and **Egyptian Colloquial Arabic**, filters consistently across 7 doctrinal topics and a unified Book/Source selector, synthesizes multi-book answers with rich book-chapter provenance, handles multi-turn clarification and elliptical topical follow-ups without OOS leakage, deterministically verifies cited Bible references across the 73-book Orthodox canon, abstains cleanly on out-of-scope queries, and warmly routes personal confession, distress, or marital/family pastoral questions to a Father of Confession (**أب الاعتراف**).
 
 ---
 
 ## Why This Project Exists
 
 General-purpose LLMs frequently fail on domain-sensitive Arabic religious queries:
-1. **Dialect & Orthography Gap:** Egyptian users type colloquially with spelling variants (`سوال`, `طوايف`, `شفاعه`, `عقيده`, `مسحه`, `الملايكه`) while church Q&As are written in formal Arabic with diacritics and legacy `windows-1256` HTML encoding.
-2. **Hallucination, Bible Citation Drift & Theological Slips:** Prompt rules alone do not prevent LLMs from inventing Bible verses from memory or slipping on sensitive Arabic theological distinctions (such as confusing **`الآب`** = God the Father with **`الأب الكاهن`** = the priest).
-3. **Dense Score Overlap at Scale:** As a theological corpus scales up, near-miss out-of-scope topics (e.g., Lent / Holy Week prayer order) begin overlapping with colloquial in-scope queries in bi-encoder cosine space — requiring calibrated gray-zone Cross-Encoder verification.
-4. **Pastoral Safety Boundary:** Automated tools must cleanly separate *doctrinal questions* about the Sacraments of Confession or Matrimony from *personal spiritual/marital crises* that belong strictly with a Father of Confession.
+1. **Dialect & Orthography Gap:** Egyptian users type colloquially with spelling variants (`سوال`, `طوايف`, `شفاعه`, `عقيده`, `مسحه`, `المعموديه`) while church books and Q&As are written in formal Arabic with diacritics and legacy `windows-1256` HTML encoding.
+2. **Long-Form Theological Context Loss:** Naive flat chunking breaks long patristic and dogmatic proofs mid-argument, while a single long book chapter can monopolize all top-k slots and drown out complementary books. **Parent-Child RAG + Per-Document Diversity Capping** solves both.
+3. **Hallucination, Bible Citation Drift & Theological Slips:** Prompt rules alone do not prevent LLMs from inventing Bible verses from memory or slipping on sensitive Arabic theological distinctions (such as confusing **`الآب`** = God the Father with **`الأب الكاهن`** = the priest, or typos like `ولاروتيًّا`).
+4. **Dense Score Overlap at Multi-Book Scale:** At 1,869 chunks — especially once *Comparative Theology* adds 8 chapters on the theology of fasting — near-miss out-of-scope traps (e.g., *"Can we eat fish in Great Lent?"* or *"How many days is Lent / Holy Week prayer order?"*) overlap with colloquial in-scope queries in bi-encoder cosine space (`[0.8188, 0.8376]`), requiring calibrated gray-zone Cross-Encoder verification.
+5. **Pastoral Safety Boundary:** Automated tools must cleanly separate *doctrinal questions* about Confession, Priesthood, or Matrimony from *personal spiritual, psychological, or marital crises* that belong strictly with a Father of Confession.
 
 ---
 
-## Architecture (`v1.5` — Search-First + 4-Layer Guardrails & Post-Verifier)
+## Architecture (`v2.0` — Multi-Book Parent-Child RAG + 4-Layer Guardrails & Post-Verifier)
 
 ```mermaid
 flowchart TD
+    subgraph ING["Offline Multi-Source Ingestion & Incremental Indexing"]
+        M["data/books_manifest.json (8 Books) + data/sources.txt (119 FAQs)"] --> AD["StTaklaBookAdapter (1-Level Sub-Index TOC Crawler) / LocalMarkdownAdapter"]
+        AD --> PC["Dual-Text Arabic Cleaner + 7-Topic Classifier + Parent-Child Chunker"]
+        PC --> CH["corpus.jsonl (1,869 Child Chunks, ~177w med)"]
+        PC --> PA["parents.jsonl (714 Book Parents, ~260w med)"]
+        CH --> SYNC["Hash-Based Incremental ChromaDB Sync (CPU or scripts/build_index_gpu.py)"]
+    end
+
     Q["Arabic User Query (MSA or Egyptian Colloquial)"] --> P{"Layer 0: Pastoral Pre-Router"}
-    P -- "Personal confession / sin / marital / spiritual crisis" --> PR["Warm Referral to أب الاعتراف (0 ms, 0 LLM calls)"]
+    P -- "Personal confession / sin / distress / marital crisis" --> PR["Warm Referral to أب الاعتراف (0 ms, 0 LLM calls)"]
     P -- "Doctrinal / General query" --> FU{"Multi-Turn Follow-Up Router"}
-    FU -- "Clarification / Pushback (Level 1 -> 2 -> 3+)" --> REUSE["Reuse Verified Chunks + Anti-Parroting Prompt"]
+    FU -- "Clarification / Pushback / Colloquial Request (L1 -> L2 -> L3+)" --> REUSE["Reuse Verified Parents + Anti-Parroting Prompt"]
     FU -- "Elliptical Topical Follow-Up (OOS-Leak Guarded)" --> ANCHOR["Anchor Query to Previous Topic Title"]
-    FU -- "Standalone Query" --> TF["Consistent Topic Filter (Optional Sidebar Filter)"]
-    ANCHOR --> TF
-    TF --> R1["BM25Okapi over normalized text_search (Top 20)"]
-    TF --> R2["ChromaDB + multilingual-e5-base over text_display (Top 20)"]
-    R1 --> RRF["Reciprocal Rank Fusion (k = 60)"]
+    FU -- "Standalone Query" --> MF["Consistent Multi-Facet Filter (Topic + Unified Book/Source via safe $and)"]
+    ANCHOR --> MF
+    MF --> R1["BM25Okapi over normalized text_search (Top 20)"]
+    MF --> R2["ChromaDB + multilingual-e5-base over text_display (Top 20)"]
+    R1 --> RRF["Reciprocal Rank Fusion (k = 60) + Per-Doc Diversity Cap (<=2/doc) + Parent Dedup"]
     R2 --> RRF
     RRF --> GZ{"Smart Gray-Zone Policy (auto: 0.80 <= dense <= 0.85)"}
     GZ -- "Clear High (>0.85) or Clear Low (<0.80)" --> GATE["Layer 1: Dense Cosine Gate (>= 0.82)"]
     GZ -- "Borderline Gray Zone (0.80-0.85)" --> CE["Lazy Cross-Encoder (mmarco-mMiniLMv2, Top 12)"] --> GATE2["Layer 1: Reranker Logit Gate (>= -1.00)"]
     GATE -- "Below threshold" --> ABS["Deterministic Arabic Abstention (0 LLM calls)"]
     GATE2 -- "Below threshold" --> ABS
-    GATE -- "Confident" --> GEN["Layer 2: Provider-Agnostic Grounded LLM (Strict JSON Schema)"]
-    GATE2 -- "Confident" --> GEN
+    GATE -- "Confident" --> EXP["Expand Matched Children -> Deduplicated Parent Passages"]
+    GATE2 -- "Confident" --> EXP
+    EXP --> GEN["Layer 2: Provider-Agnostic Grounded LLM (Strict JSON Schema + Rich Book Provenance)"]
     REUSE --> GEN
-    GEN --> CITE["Citation Deduplicator & Bounds Validator ([1]..[n])"]
+    GEN --> CITE["Citation Normalizer ([1, 2] -> [1][2]) & Bounds Validator"]
     CITE --> VER{"Layer 3: Deterministic Post-Verifier (src/verifier.py)"}
-    VER -- "Ungrounded Bible verse detected (first pass)" --> RETRY["Single Constrained Retry (Remove Ungrounded Verse)"] --> VER2["Re-Verify Retry (Fallback: Strip Verse + Mandatory Warning Banner)"]
-    VER -- "All verses grounded + Terminology & Markdown sanitized" --> UI["Arabic RTL Streamlit UI + Source Cards + Anonymous Feedback"]
+    VER -- "Ungrounded Bible verse detected (1st pass)" --> RETRY["Single Constrained Retry (Remove Ungrounded Verse)"] --> VER2["Re-Verify Retry (Fallback: Strip Verse + Mandatory Warning Banner)"]
+    VER -- "All verses grounded + Terminology & Markdown sanitized" --> UI["Arabic RTL Streamlit UI + Book/FAQ Cards + @st.fragment Feedback"]
     VER2 --> UI
 ```
 
-### Key Engineering Highlights (`v1.5`)
-- **Polite Legacy Arabic Ingestion (`src/ingest.py`):** Decodes legacy `windows-1256` and `utf-8` HTML pages, caches exact raw HTML bytes (`--reparse-cached` offline iteration), recursively extracts paragraphs in document order without dropping text around malformed unclosed `<p>` tags, preserves inline `<a>` Bible citations, strips gallery image captions and `St-Takla-org_Look-Up.jpg` cross-links, and separates explicit `references` metadata.
-- **Dual-Text Arabic Preprocessing & Deterministic Topic Classifier (`src/preprocess.py`):**
-  - `text_display`: cleans whitespace, strips kashida (`\u0640`) and surgical St-Takla editorial plugs, while preserving diacritics, punctuation, and inline Bible citations.
-  - `text_search`: strips diacritics/kashida, normalizes Alef (`أ/إ/آ/ٱ → ا`), Alif Maqsura (`ى → ي`), Ta Marbuta (`ة → ه`), Hamza carriers (`ؤ → و`, `ئ → ي`), Arabic-Indic digits (`٠-٩ → 0-9`), and replaces punctuation with spaces — reused identically on BM25 queries.
-  - **Q&A-Aware Chunking:** Keeps Q+A intact when `<= 350` words; splits longer answers on paragraph boundaries (`400`-word soft paragraph buffer, `160`-word cap on oversized reader emails in Part 1, `~35–50` words of trailing sentence overlap, and tiny-stub merging) → `491` chunks (`min=46`, `median=296.0`, `max=423` words).
-  - **7-Topic Classifier (`classify_topic`):** Zero-LLM deterministic keyword-priority taxonomy assigning all `119` Q&As across 7 balanced doctrinal categories (`0` uncategorized).
-- **Hybrid Retrieval, Consistent Topic Filtering & Smart Gray-Zone Reranking (`src/retriever.py`):** Combines `BM25Okapi` + persistent `ChromaDB` cosine vectors (`intfloat/multilingual-e5-base` with strict `"passage: "` / `"query: "` prefixes) via RRF (`k=60`), enforces `topic` filtering consistently across **both** BM25 and ChromaDB (`where={"topic": topic}`), and uses lazy Cross-Encoder reranking (`rerank_mode="off" | "auto" | "always"`).
-- **Multi-Turn Follow-Up Engine & Grounded Generator (`src/generator.py`):**
+### Key Engineering Highlights (`v2.0`)
+- **Multi-Source Book Ingestion & 1-Level Sub-Index Crawler (`src/adapters.py`, `src/ingest.py`):**
+  - Declarative `data/books_manifest.json` + extensible `SourceAdapter` protocol (`StTaklaBookAdapter` with automatic 1-level same-folder sub-index TOC traversal & ordered deduplication, plus `LocalMarkdownAdapter` ready for local `.md`/`.txt` theological libraries).
+  - Decodes legacy `windows-1256` and `utf-8` pages, caches raw HTML locally (`--reparse-cached` offline iteration), strips St-Takla book header banners/printed page markers (`ص 13 `)/nav lines/gallery captions, preserves inline `<a>` Bible citations, and supports clean multi-Q&A splitting (`__q01`/`__q02` `doc_id`s with intact live URLs).
+- **Dual-Text Arabic Preprocessing & Parent-Child Chunking (`src/preprocess.py`):**
+  - Embeds sharp **child chunks** (`~177` words median for books; existing FAQs preserved as self-parents) into `corpus.jsonl`, while linking each book child to a richer deduplicated **parent passage** (`~260` words median, up to `541` words) in `parents.jsonl` so LLM synthesis and Bible-verse verification never lose surrounding proof.
+  - Shared `normalize_arabic_search` normalizer (`أ/إ/آ/ٱ → ا`, `ى → ي`, `ة → ه`, `ؤ → و`, `ئ → ي`, `٠-٩ → 0-9`, diacritic/kashida stripping) reused identically across corpus indexing and BM25 queries.
+  - Zero-LLM 7-topic classifier assigns all `673` documents across 7 balanced doctrinal categories (`0` uncategorized).
+- **Hybrid Parent-Child Retrieval, Diversity Cap & Incremental Sync (`src/retriever.py`, `scripts/build_index_gpu.py`):**
+  - Combines `BM25Okapi` + persistent `ChromaDB` cosine vectors (`intfloat/multilingual-e5-base` with strict `"passage: "` / `"query: "` prefixes) via RRF (`k=60`), applies a **per-document diversity cap (`max_chunks_per_doc=2`)** and highest-scoring child retention per `parent_id`, and enforces multi-facet filters (`topic`, `author`, `book_title`, `source_type`) identically on both BM25 and ChromaDB (using safe 0/1/2+ `$and` filter construction).
+  - **Incremental Hash-Based Sync (`sync_index`):** Tracks `content_hash` + `embedding_model` + `schema_version` in ChromaDB metadata so subsequent updates skip unchanged chunks in under a second (`--full-rebuild` available). Includes standalone Colab GPU builder `scripts/build_index_gpu.py`.
+- **Multi-Turn Follow-Up Engine & Rich Book Provenance (`src/generator.py`):**
   - Provider-agnostic `LLMClient` protocol + `create_llm_client` factory (`GeminiClient` via `google-genai`, ready for OpenAI-compatible/Ollama plug-ins).
-  - Tracks consecutive simplification levels (`1 → 2 → 3+`), handles user pushback (`بس انت بعت نفس الرساله`) with an anti-parroting prompt, and supports zero-latency elliptical topical anchoring (`طب والكاثوليك؟`) guarded against OOS-leak prompts (`وهل يجوز أكل السمك في الصوم الكبير؟`).
+  - Passes expanded `parent_text` + author/book/chapter provenance into both the LLM prompt and `FollowUpContext`, formats book citations as `قداسة البابا شنودة الثالث — كتاب «{book_title}» — {chapter_title}`, normalizes grouped brackets (`[1, 2] → [1][2]`), supports multi-level anti-parroting clarifications (`1 → 2 → 3+`) including explicit Egyptian colloquial requests (`فهمني بالعاميه`), and guards elliptical topical anchoring (`طب والكاثوليك؟`) against OOS leaks.
 - **Deterministic Post-Generation Verifier (`src/verifier.py`):**
-  - **73-Book Orthodox Bible Canon Grounding:** Parses Arabic Bible citations (including Deuterocanonical books, Eastern/Western digits, verbose book prefixes, compound parentheses, verse-range containment such as `(يو 20: 22)` inside `(يو 20: 21-23)`, and RTL-flipped `verse:chapter` forms) against retrieved chunks and metadata. Triggers at most **1 constrained retry** if an ungrounded verse appears, falling back to stripping ungrounded citations + surfacing a mandatory UI warning banner even when debug details are hidden.
-  - **Strict Theological Terminology Allowlist & Bullet Normalizer:** Deterministically corrects unambiguous domain slips (`الآب الكاهن → الأب الكاهن`, `الآب الاعتراف → أب الاعتراف`, `المتسجد → المتجسد`, `ناثان الملك → ناثان النبي`) without running risky fuzzy spellcheck over patristic vocabulary, and repairs collapsed inline Markdown bullets (`:- `).
+  - **73-Book Orthodox Canon + Pope Shenouda Citation Aliases:** Audited across **4,310+** real book-chapter Bible references (`غلا`, `1أي`/`2أي`, `يوء`, chapter-safe `مل` ≤ 4 for Malachi vs. `1مل`/`2مل` for Kings, `المزمور`, `سفر الأعمال`, verbose epistle headers like `رسالة بطرس الرسول الأولى 5: 13`, `(انظر أيضًا ...)`, verse-range containment, and RTL-flipped `verse:chapter` pairs), while cleanly ignoring patristic/conciliar notes (`تفسير متى مقالة 11:4`, `قرطاجنة: 7`).
+  - Verifies against expanded `parent_text` + `references`; runs at most **1 constrained retry** on ungrounded verses, falling back to deterministic stripping + a mandatory UI warning banner even when technical debug mode is OFF.
+  - Strict unambiguous terminology allowlist (`الآب الكاهن → الأب الكاهن` with full Arabic prefixes, `الآب الاعتراف → أب الاعتراف`, `المتسجد → المتجسد`, `ولاروتيًّا → ولاهوتيًّا`, `ناثان الملك → ناثان النبي`) + collapsed inline bullet fixer (`:- `).
 
 ---
 
-## Corpus Coverage (`119` Verified Q&As · `491` Chunks)
+## Deep Theological Library Coverage (`673` Docs · `1,869` Child Chunks · `714` Book Parents)
 
-Ingested from all 6 index pages (`index-01_` through `index-06_`) of St-Takla's Theology & Dogma FAQ section (`data/sources.txt`):
+### 1. Source & Book Inventory (`data/books_manifest.json` + `data/sources.txt`)
 
-| Doctrinal Topic (`topic` Metadata) | Q&A Docs | Share | Chunks |
+| Source / Book Title | Author | Type | Docs / Chapters | Book Parents | Child Chunks |
+|---|---|---|---:|---:|---:|
+| **الكهنوت** | قداسة البابا شنودة الثالث | `book` | 124 | 143 | 234 |
+| **اللاهوت المقارن (ج1)** | قداسة البابا شنودة الثالث | `book` | 95 | 127 | 238 |
+| **بدعة الخلاص في لحظة** | قداسة البابا شنودة الثالث | `book` | 92 | 119 | 227 |
+| **الخلاص في المفهوم الأرثوذكسي** | قداسة البابا شنودة الثالث | `book` | 88 | 106 | 200 |
+| **قانون الإيمان** | قداسة البابا شنودة الثالث | `book` | 50 | 64 | 129 |
+| **لاهوت المسيح** | قداسة البابا شنودة الثالث | `book` | 45 | 64 | 149 |
+| **لماذا نرفض المطهر؟** | قداسة البابا شنودة الثالث | `book` | 39 | 66 | 157 |
+| **طبيعة المسيح** | قداسة البابا شنودة الثالث | `book` | 21 | 25 | 44 |
+| **سنوات مع إيميلات الناس (أسئلة اللاهوت والعقيدة)** | موقع الأنبا تكلاهيمانوت | `faq` | 119 | *(491 self-parents)* | 491 |
+| **Total (`v2.0`)** | | | **673** | **714 book + 491 FAQ** | **1,869** |
+
+### 2. Doctrinal Topic Distribution (`0` Uncategorized Docs)
+
+| Doctrinal Topic (`topic` Metadata) | Docs | Share | Child Chunks |
 |---|---:|---:|---:|
-| `التجسد ولاهوت المسيح` | 27 | 22.7% | 83 |
-| `الدفاعيات وحوار الأديان` | 26 | 21.8% | 147 |
-| `الفداء والصليب والقيامة` | 20 | 16.8% | 29 |
-| `الثالوث واللاهوت` | 14 | 11.8% | 76 |
-| `الأسرار السبعة والكهنوت` | 12 | 10.1% | 60 |
-| `الشفاعة والتقليد والأبدية` | 10 | 8.4% | 44 |
-| `الطوائف والانشقاقات` | 10 | 8.4% | 52 |
+| `الفداء والصليب والقيامة` | 185 | 27.5% | 425 |
+| `الأسرار السبعة والكهنوت` | 166 | 24.7% | 366 |
+| `التجسد ولاهوت المسيح` | 92 | 13.7% | 278 |
+| `الطوائف والانشقاقات` | 84 | 12.5% | 227 |
+| `الثالوث واللاهوت` | 69 | 10.3% | 212 |
+| `الشفاعة والتقليد والأبدية` | 51 | 7.6% | 214 |
+| `الدفاعيات وحوار الأديان` | 26 | 3.9% | 147 |
 | `عقيدة عامة` *(fallback)* | 0 | 0.0% | 0 |
-| **Total** | **119** | **100.0%** | **491** |
+| **Total** | **673** | **100.0%** | **1,869** |
 
 ---
 
-## Evaluation Benchmarks (`v1.0` vs `v1.5`)
+## Evaluation Benchmarks (`v1.0` → `v1.5` → `v2.0`)
 
-Evaluated via `eval/run_eval.py` on `eval/test_set.json`: **58 queries** (`30` `v1.0` baseline cohort + `28` new `v1.5` cohort: `22` MSA creed, `18` Egyptian colloquial with spelling variants & multi-hop questions, `4` unrelated OOS traps, `6` audited near-miss Coptic OOS traps, and `8` personal confession/marital/spiritual pastoral traps).
+Evaluated via `eval/run_eval.py` on `eval/test_set.json`: **86 queries** (`30` `v1.0` + `28` `v1.5` + `28` `v2.0` — `34` MSA creed, `26` Egyptian colloquial with spelling variants, `5` unrelated OOS traps, `9` audited near-miss Coptic OOS traps, `12` personal confession/distress/marital pastoral traps, and `10` explicit multi-book synthesis queries).
 
-### 1. Full `v1.5` 5-Mode Benchmark (58 Queries · 491 Chunks · Calibrated Defaults)
+### 1. Release Progression (`v1.0` → `v1.5` → `v2.0` on Default Policy)
 
-Calibrated defaults: `dense_threshold = 0.82`, `rerank_gray_zone = [0.80, 0.85]`, `reranker_threshold = -1.00` (saved in `eval/results_v1.5.json`).
+| Release | Corpus Scale | Eval Queries | Default Policy | R@1 | R@5 | MRR | In-Scope Conf | OOS Abstain | Pastoral (`FP`) | Avg Latency |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| **`v1.0`** | 30 FAQs · 139 chunks | 30 | `hybrid` | 100.0% | 100.0% | 1.0000 | 100.0% | 75.0% | 4/4 (`0`) | 67.1 ms |
+| **`v1.5`** | 119 FAQs · 491 chunks | 58 | `hybrid+auto` | 95.0% | 100.0% | 0.9646 | 100.0% | 100.0% | 8/8 (`0`) | 1,468.3 ms |
+| **`v2.0`** | **673 docs (8 books + 119 FAQs) · 1,869 chunks · 714 parents** | **86** | **`hybrid+auto`** | **85.0%** | **100.0%** | **0.9028** | **100.0%** | **100.0%** | **12/12 (`0`)** | **889.9 ms** |
+
+### 2. Full `v2.0` 5-Mode Benchmark (86 Queries · 1,869 Chunks · Saved in `eval/results_v2.0.json`)
+
+Calibrated thresholds held rock-solid across the 5.7× scale-up with **zero retuning**: `dense_threshold = 0.82`, `rerank_gray_zone = [0.80, 0.85]`, `reranker_threshold = -1.00`.
 
 | Mode | R@1 | R@5 | MRR | In-Scope Conf | OOS Abstain | Pastoral | Rerank Trigger | Avg Latency |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bm25` | 82.5% | 100.0% | 0.9083 | 100.0% | 0.0% | 8/8 (`FP=0`) | 0.0% | 4.4 ms |
-| `dense` (`multilingual-e5-base`) | 80.0% | 92.5% | 0.8625 | 97.5% | 90.0% | 8/8 (`FP=0`) | 0.0% | 278.6 ms |
-| `hybrid` (RRF `k=60`, `dense>=0.82`) | **95.0%** | **100.0%** | 0.9646 | 97.5% | 90.0% | 8/8 (`FP=0`) | 0.0% | **66.0 ms** |
-| **`hybrid+auto`** *(default)* | **95.0%** | **100.0%** | **0.9646** | **100.0% (40/40)** | **100.0% (10/10)** | **8/8 (`FP=0`)** | **34.5%** | **1,468.3 ms** |
-| `hybrid+rerank` (`mmarco-mMiniLMv2`) | 95.0% | 100.0% | 0.9688 | 100.0% (40/40) | 100.0% (10/10) | 8/8 (`FP=0`) | 100.0% | 2,484.7 ms |
+| `bm25` | 70.0% | 98.3% | 0.8144 | 100.0% | 0.0% | 12/12 (`FP=0`) | 0.0% | 7.6 ms |
+| `dense` (`multilingual-e5-base`) | 78.3% | 93.3% | 0.8556 | 98.3% | 85.7% | 12/12 (`FP=0`) | 0.0% | 233.5 ms |
+| `hybrid` (RRF `k=60`, `dense>=0.82`) | 83.3% | **100.0%** | 0.8944 | 98.3% | 85.7% | 12/12 (`FP=0`) | 0.0% | **74.6 ms** |
+| **`hybrid+auto`** *(default)* | **85.0%** | **100.0%** | **0.9028** | **100.0% (60/60)** | **100.0% (14/14)** | **12/12 (`FP=0`)** | **34.9%** | **889.9 ms** |
+| `hybrid+rerank` (`mmarco-mMiniLMv2`) | 85.0% | 98.3% | 0.9042 | 100.0% (60/60) | 100.0% (14/14) | 12/12 (`FP=0`) | 100.0% | 2,577.2 ms |
 
-- **Follow-Up & OOS-Leak Routing Audit:** **6/6 (`100.0%`)** — clarification, pushback, elliptical topical anchoring (`طب والكاثوليك؟`), and OOS-leak rejection (`وهل يجوز أكل السمك في الصوم الكبير؟`).
+- **Cohort Breakdown (`hybrid+auto`):**
+  - `v1.0` (`30q`): `86.4%` R@1 · **`100.0%` R@5** · `0.9129` MRR · **`100.0%` InConf** · **`100.0%` OOS** · `4/4` Pastoral (`FP=0`)
+  - `v1.5` (`28q`): `88.9%` R@1 · **`100.0%` R@5** · `0.9167` MRR · **`100.0%` InConf** · **`100.0%` OOS** · `4/4` Pastoral (`FP=0`)
+  - `v2.0` (`28q`): `80.0%` R@1 · **`100.0%` R@5** · `0.8792` MRR · **`100.0%` InConf** · **`100.0%` OOS** · `4/4` Pastoral (`FP=0`)
+- **Follow-Up & OOS-Leak Routing Audit:** **`6/6` (`100.0%`)**.
+- **Multi-Book Synthesis Diversity (`10` synthesis queries):** `hybrid+auto` pulls `>= 2` distinct books/sources on **`7/10` (`70.0%`)** (and up to `3` distinct books/sources on `eg_21` & `eg_22`, averaging **`2.02` distinct sources** across all 60 in-scope queries; `hybrid+rerank`: **`8/10` = `80.0%`**).
 
-### 2. Apples-to-Apples `v1.0` Cohort Comparison (`30` Queries: 139 vs. 491 Chunks)
+### 3. Empirical Calibration Proof at 1,869 Chunks
 
-| Mode | `v1.0` (`139` chunks, `eval/results_v1.0.json`) | `v1.5` (`491` chunks, `v1.0` subset) | Impact of 3.5× Corpus Scale |
-|---|---|---|---|
-| `bm25` | 90.9% R@1 · 100% R@5 · 0% OOS | 72.7% R@1 · 100% R@5 · 0% OOS | Lexical collisions hurt standalone BM25 R@1 |
-| `dense` | 100% R@1 · 100% R@5 · 75% OOS | 81.8% R@1 · 95.5% R@5 · 75% OOS | Bi-encoder alone loses precision on denser topics |
-| `hybrid` | 100% R@1 · 100% R@5 · 75% OOS (`0.81`) | **95.5% R@1 · 100% R@5** · 75% OOS (`0.82`) | RRF gains **+13.7–22.8 pts R@1** over single retrievers (`66.8 ms`) |
-| **`hybrid+auto`** | *(introduced in v1.5)* | **95.5% R@1 · 100% R@5 · 100% OOS** | **100% InConf + 100% OOS**, triggers reranker on only **30.0%** |
+- **Dense Cosine Overlap Band Widened to `[0.8188, 0.8376]`:** Adding *Comparative Theology* Chapter 6 (8 chapters on fasting theology) pushed near-miss fasting traps (`oos_03` Lent/Pascha order = `0.8376`, `oos_10` eating fish in Lent = `0.8292`) above the lowest colloquial in-scope query (`eg_16` = `0.8188`). No single Dense threshold separates them (best Dense-only balanced accuracy = `96.7%` at `0.84`, losing 4 in-scope queries).
+- **Cross-Encoder Clean Separation (`-0.7247` vs. `-1.4575`):** `mmarco-mMiniLMv2` scores all 60 in-scope queries `>= -0.7247` (median `+3.1731`) and all 14 OOS traps `<= -1.4575` (`oos_03` = `-1.4589`, `oos_10` = `-1.4575`).
+- **`hybrid+auto` Wins on Both Accuracy and Speed:** Triggers reranking on only **`34.9%`** of queries (`2.9×` faster than `hybrid+rerank`), achieving **`100.0%` R@5, `100.0%` InConf, and `100.0%` OOS Abstention**.
 
-### 3. Empirical Calibration Insight: Why `hybrid+auto` Matters at Scale
+### 4. End-to-End `v2.0` Live Gemini Spot Check (`eval/gen_spotcheck_v2.0.json`)
 
-- **Dense Cosine Overlap Band (`[0.8188, 0.8351]`):** At 491 chunks, in-scope Dense scores span `0.8188–0.9025` (median `0.8634`), while near-miss Coptic OOS traps span `0.7904–0.8351` (`oos_03` Lent/Pascha reaches `0.8351` via a passing mention of fast names in Q#72). Any single Dense threshold caps at `93.8%` balanced accuracy.
-- **Cross-Encoder Clean Separation (`1.59`-Logit Margin):** On `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, in-scope logits span **`-0.4400` to `+10.6967`** (median `+3.9819`), while all 10 OOS traps span **`-7.1551` to `-2.0346`** (zero overlap).
-- Setting `rerank_gray_zone = [0.80, 0.85]` and `reranker_threshold = -1.00` catches every overlapping near-miss OOS query and rescues borderline colloquial in-scope queries (**100% InConf + 100% OOS**), while skipping the Cross-Encoder on **`65.5%`** of queries (`66 ms` fast path).
+Tested on `gemini-3.5-flash-lite` (`rerank_mode="auto"`) across 2 multi-book synthesis queries + 1 fasting near-miss OOS trap + 1 distress pastoral query:
 
-### 4. End-to-End LLM Spot Check (`6` Representative Queries, `rerank_mode="auto"`)
-
-| Model | Status Accuracy | Invalid Citations | API Errors | Avg Latency (6q) | Characteristics |
-|---|---:|---:|---:|---:|---|
-| **`gemini-3.5-flash-lite`** *(default)* | **6/6 (100%)** | **0** | **0** | **7.3 s** | Fast, stable, concise grounded MSA |
-| `gemini-3.5-flash` | **6/6 (100%)** | **0** | **0** | 59.1 s | Deeper structured multi-source synthesis |
+| Query ID | Category | Expected → Actual | Cited Books & Provenance | Verifier Passed | Latency |
+|---|---|---|---|---:|---:|
+| `eg_21` | Egyptian Multi-Book | `answered → answered` | **2 books** (`اللاهوت المقارن` + `بدعة الخلاص في لحظة`) | **True** (`0` invalid) | 12.9 s |
+| `msa_27` | MSA Multi-Book | `answered → answered` | **2 books / 4 chapters** (`الخلاص في المفهوم الأرثوذكسي` + `بدعة الخلاص في لحظة`) | **True** (`0` invalid) | 2.2 s |
+| `oos_10` | Near-Miss Fasting OOS | `abstained → abstained` | *(Gray-zone Cross-Encoder `-1.46 < -1.00`, 0 LLM calls)* | N/A | 3.1 s |
+| `pastoral_10` | Personal Distress Pastoral | `pastoral_referral → pastoral_referral` | *(Layer-0 Pastoral Pre-Router, 0 LLM calls)* | N/A | 0.1 ms |
+| **Summary** | **4/4 (`100%`)** | **`0` invalid citations · `0` API errors** | **Multi-book Parent-Child synthesis verified** | **100%** | **4.6 s avg** |
 
 ---
 
-## Anonymous User Feedback Loop
+## Anonymous User Feedback Loop & Fragment Isolation
 
-Every `answered` and `abstained` reply in the Streamlit UI includes compact **مفيد (👍)** and **إبلاغ / تحسين (👎)** controls:
-- **👍** logs positive feedback immediately and locks that message against duplicate submissions across reruns.
+Every `answered` and `abstained` reply in the Streamlit UI includes `@st.fragment`-isolated **مفيد (👍)** and **إبلاغ / تحسين (👎)** controls (so rating a reply never reloads the whole page, and buttons automatically disable during in-flight generation):
+- **👍** logs positive feedback immediately and locks that reply against duplicate submissions.
 - **👎** opens an inline structured feedback form with 4 domain-specific reasons (`خطأ عقيدي أو مصطلحي`, `مصدر غير دقيق`, `إجابة غير واضحة`, `ملاحظة أخرى`) plus an optional short comment.
-- Feedback is persisted locally as UTF-8 JSONL to `data/feedback.jsonl` (excluded via `.gitignore`), storing strictly anonymous metadata (`timestamp`, `rating`, `reason`, `comment`, `query`, `status`, `model`, `retrieval_mode`, `rerank_mode`, `topic_filter`, `cited_doc_ids`, `verification_passed`, `answer_preview`) with graceful fallback if a cloud container mounts a read-only filesystem.
+- Feedback is persisted locally as UTF-8 JSONL to `data/feedback.jsonl` (gitignored), logging strictly anonymous telemetry (`timestamp`, `rating`, `reason`, `comment`, `query`, `status`, `model`, `retrieval_mode`, `rerank_mode`, `topic_filter`, `source_filter`, `cited_doc_ids`, `verification_passed`, `answer_preview`) with graceful fallback on read-only cloud filesystems.
 
 ---
 
@@ -147,38 +187,52 @@ GEMINI_API_KEY=your_api_key_here
 GEMINI_USE_VERTEX=auto
 ```
 
-### 2. Build the Corpus & Vector Index
+### 2. Build the Multi-Book Corpus & Incremental Vector Index (Local CPU)
 ```powershell
-# 1. Fetch & parse all 119 verified URLs in data/sources.txt (caches raw HTML under data/raw/html/)
-.\.venv\Scripts\python.exe -m src.ingest
+# 1. Politely fetch & cache all 119 FAQs + 8 books (554 chapters) into data/raw/extracted.jsonl
+.\.venv\Scripts\python.exe -m src.ingest --manifest data/books_manifest.json
 
-# 2. Clean dual-text Arabic, classify 7 doctrinal topics & chunk into data/processed/corpus.jsonl
+# 2. Clean dual-text Arabic, classify 7 topics, and generate Parent-Child corpus.jsonl + parents.jsonl
 .\.venv\Scripts\python.exe -m src.preprocess
 
-# 3. Embed 491 chunks + topic metadata into persistent ./chroma_db
-.\.venv\Scripts\python.exe -m src.retriever --rebuild
+# 3. Incrementally sync 1,869 chunks into persistent ./chroma_db (skips unchanged chunks on re-runs)
+.\.venv\Scripts\python.exe -m src.retriever --build-index --progress
 ```
 
-### 3. Run the Arabic RTL Streamlit UI
+### 3. Fast GPU / Google Colab Index Build (`scripts/build_index_gpu.py`)
+For scaling to thousands of additional chapters, build `./chroma_db` in ~1 minute on a free Colab T4 GPU and drop the exported folder back into Windows (`chromadb==1.5.9` and `sentence-transformers==6.3.0` pinned for exact SQLite compatibility):
+```bash
+pip install -q chromadb==1.5.9 sentence-transformers==6.3.0
+python scripts/build_index_gpu.py \
+  --corpus data/processed/corpus.jsonl \
+  --output-dir chroma_db \
+  --zip-out chroma_db.zip \
+  --device cuda \
+  --batch-size 64 \
+  --progress
+```
+Unzip `chroma_db.zip` into `f:\coptic-creed-rag\chroma_db` — ready immediately with zero local re-embedding.
+
+### 4. Run the Arabic RTL Streamlit UI
 ```powershell
 .\.venv\Scripts\streamlit.exe run app.py
 ```
 
-### 4. CLI & Evaluation Commands
+### 5. CLI & Evaluation Commands
 ```powershell
-# Inspect hybrid retrieval scores (with optional --topic filter)
-.\.venv\Scripts\python.exe -m src.retriever --mode hybrid --rerank-mode auto --topic "الأسرار السبعة والكهنوت" --query "ما هو سر الميرون؟"
+# Inspect Parent-Child hybrid retrieval with multi-facet topic + book filters
+.\.venv\Scripts\python.exe -m src.retriever --mode hybrid --rerank-mode auto --book-title "طبيعة المسيح" --query "ما هي عقيدة الطبيعة الواحدة؟"
 
-# Generate a verified grounded Arabic answer from CLI
-.\.venv\Scripts\python.exe -m src.generator --rerank-mode auto --query "ما الفرق بين شفاعة المسيح وشفاعة القديسين؟"
+# Generate a verified grounded Arabic answer with rich book provenance from CLI
+.\.venv\Scripts\python.exe -m src.generator --rerank-mode auto --query "ازاي اللص اليمين خلص على الصليب من غير ما يتعمد؟"
 
-# Run the full 58-query 5-mode cohort benchmark (bm25, dense, hybrid, hybrid+auto, hybrid+rerank)
-.\.venv\Scripts\python.exe -m eval.run_eval --with-reranker --output eval/results_v1.5.json
+# Run the full 86-query 5-mode cohort benchmark (bm25, dense, hybrid, hybrid+auto, hybrid+rerank)
+.\.venv\Scripts\python.exe -m eval.run_eval --with-reranker --output eval/results_v2.0.json
 
-# Run a targeted multi-model generation spot check
-.\.venv\Scripts\python.exe -m eval.run_eval --gen-only --rerank-mode auto --ids msa_02,msa_10,eg_01,eg_05,oos_03,pastoral_01 --compare-models gemini-3.5-flash-lite,gemini-3.5-flash --output eval/gen_spotcheck.json
+# Run a targeted live Gemini spot check
+.\.venv\Scripts\python.exe -m eval.run_eval --gen-only --rerank-mode auto --ids eg_21,msa_27,oos_10,pastoral_10 --output eval/gen_spotcheck_v2.0.json
 
-# Lint and run all fast offline unit + Streamlit AppTest tests (46 tests)
+# Lint and run all fast offline unit + Streamlit AppTest tests (59 tests)
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\pytest.exe -q
 ```
@@ -198,8 +252,8 @@ GEMINI_USE_VERTEX=auto
      ```
 2. **Vector Index Handling (`./chroma_db`):**
    - `chroma_db/`, `data/raw/`, and `data/processed/` stay out of Git via `.gitignore`.
-   - If `data/processed/corpus.jsonl` is provided to the container (e.g., via volume/build step) while `chroma_db/` is absent, the UI displays a one-click **"بناء الفهرس الآن"** button (~1–3 minutes on CPU) that builds `./chroma_db` and refreshes cached resources automatically.
-   - For **Hugging Face Spaces (Docker)**, run `python -m src.ingest && python -m src.preprocess && python -m src.retriever --build-index` during the Docker image build so the app boots warm with zero cold-start indexing delay.
+   - If `data/processed/corpus.jsonl` is provided to the container while `chroma_db/` is absent, the UI displays a one-click **"بناء الفهرس الآن"** button that builds `./chroma_db` and refreshes cached resources automatically.
+   - For **Hugging Face Spaces (Docker)**, bake `corpus.jsonl`, `parents.jsonl`, and `chroma_db/` during the image build (or unpack a pre-built `chroma_db.zip` from `scripts/build_index_gpu.py`) so the app boots warm with zero cold-start indexing delay.
 
 ---
 
@@ -207,26 +261,32 @@ GEMINI_USE_VERTEX=auto
 
 ```text
 coptic-creed-rag/
-├── app.py                     # Arabic RTL Streamlit chat UI (topic filter, feedback loop, index builder)
-├── .streamlit/config.toml     # Warm Coptic manuscript theme (parchment, burgundy, gold, Cairo/Noto Naskh)
+├── app.py                        # Arabic RTL Streamlit chat UI (unified book/source + topic filter, rich cards, @st.fragment feedback)
+├── .streamlit/config.toml        # Warm Coptic manuscript theme (parchment, burgundy, gold, Cairo/Noto Naskh)
 ├── data/
-│   └── sources.txt            # 119 verified st-takla.org Theology & Dogma FAQ URLs
+│   ├── books_manifest.json       # Verified manifest of 8 Pope Shenouda III dogmatic books (554 chapters)
+│   └── sources.txt               # 119 verified st-takla.org Theology & Dogma FAQ URLs
+├── scripts/
+│   └── build_index_gpu.py        # Portable Colab/GPU ChromaDB builder & zip packager (chromadb==1.5.9)
 ├── src/
-│   ├── ingest.py              # Polite fetcher, legacy windows-1256 decoder, nested-block HTML cleaner & cache
-│   ├── preprocess.py          # Dual-text Arabic cleaner/normalizer, 7-topic classifier & Q&A chunker
-│   ├── retriever.py           # BM25 + ChromaDB E5 + topic filtering + RRF + lazy gray-zone Cross-Encoder
-│   ├── generator.py           # Provider-agnostic LLMClient, pastoral router, multi-turn follow-ups & citations
-│   ├── verifier.py            # Deterministic 73-book Bible verse grounding, terminology allowlist & bullet fixer
-│   └── ui_helpers.py          # st.secrets fallback, dynamic corpus summary, feedback JSONL & UI builders
+│   ├── adapters.py               # Extensible SourceAdapter protocol, 1-level sub-index StTaklaBookAdapter & LocalMarkdownAdapter
+│   ├── ingest.py                 # Polite fetcher, legacy windows-1256 decoder, nested-block HTML cleaner & cache
+│   ├── preprocess.py             # Dual-text Arabic cleaner/normalizer, 7-topic classifier & Parent-Child chunker
+│   ├── retriever.py              # BM25 + ChromaDB E5 + safe $and multi-filters + diversity cap + incremental sync + lazy Cross-Encoder
+│   ├── generator.py              # Provider-agnostic LLMClient, pastoral router, multi-turn follow-ups & rich book provenance
+│   ├── verifier.py               # Deterministic 73-book Bible verse grounding, Pope Shenouda aliases, terminology allowlist & bullet fixer
+│   └── ui_helpers.py             # st.secrets fallback, unified source filter resolver, dynamic corpus stats & feedback JSONL
 ├── eval/
-│   ├── test_set.json          # 58-query cohort benchmark (30 v1.0 + 28 v1.5)
-│   ├── run_eval.py            # 5-mode cohort evaluator, threshold sweeps, follow-up & LLM spot checks
-│   ├── results_v1.0.json      # Saved v1.0 baseline metrics (30q, 139 chunks)
-│   └── results_v1.5.json      # Saved v1.5 calibrated metrics (58q, 491 chunks)
-├── tests/                     # 46 fast offline unit & Streamlit AppTest tests
-├── .env.example               # Provider-agnostic environment template
-├── pyproject.toml             # pytest & ruff configuration
-└── requirements.txt           # Project dependencies
+│   ├── test_set.json             # 86-query cohort benchmark (30 v1.0 + 28 v1.5 + 28 v2.0, incl. 10 synthesis queries)
+│   ├── run_eval.py               # 5-mode cohort evaluator, multi-book diversity, threshold sweeps & LLM spot checks
+│   ├── results_v1.0.json         # Saved v1.0 baseline metrics (30q, 139 chunks)
+│   ├── results_v1.5.json         # Saved v1.5 calibrated metrics (58q, 491 chunks)
+│   ├── results_v2.0.json         # Saved v2.0 multi-book calibrated metrics (86q, 1,869 chunks)
+│   └── gen_spotcheck_v2.0.json   # Saved v2.0 4-query live Gemini multi-book & guardrail spot check
+├── tests/                        # 59 fast offline unit & Streamlit AppTest tests
+├── .env.example                  # Provider-agnostic environment template
+├── pyproject.toml                # pytest & ruff configuration
+└── requirements.txt              # Project dependencies
 ```
 
-> **Data & Secrets Hygiene:** `.env`, `.streamlit/secrets.toml`, `.venv/`, `chroma_db/`, `data/raw/`, `data/processed/`, and `data/feedback.jsonl` are excluded from Git via `.gitignore`.
+> **Data & Secrets Hygiene:** `.env`, `.streamlit/secrets.toml`, `.venv/`, `chroma_db/`, `data/raw/`, `data/processed/` (including `corpus.jsonl` and `parents.jsonl`), and `data/feedback.jsonl` are excluded from Git via `.gitignore`.

@@ -10,7 +10,8 @@
       "002_when_did_church_split__86cdf2fd",
       "045_difference_between_orthodox_and_catholic__a2516fee",
       "072_disagreement_with_protestant__e6cd940d",
-      "105_which_denomination_to_join__1abef756"
+      "105_which_denomination_to_join__1abef756",
+      "comparative_theology__comparative_theology_03_ch01_intro_3_general__f318b0d6"
     ],
     "notes": "Core creed comparison across the three major Christian traditions."
   },
@@ -21,7 +22,9 @@
     "expected_status": "answered",
     "query": "ما الفرق بين شفاعة السيد المسيح الكفارية وشفاعة السيدة العذراء والقديسين؟",
     "expected_doc_ids": [
-      "005_coptic_intercession_al_shafa3a__505a3f20"
+      "005_coptic_intercession_al_shafa3a__505a3f20",
+      "comparative_theology__comparative_theology_30_ch04_intercession_01__30fe2c6b",
+      "comparative_theology__comparative_theology_34_ch04_intercession_05__d318d524"
     ],
     "notes": "Coptic Orthodox distinction between redemptive and intercessory intercession."
   },
@@ -109,7 +112,13 @@
     "query": "ما هو سر الإفخارستيا والتناول وما أساسه الكتابي؟",
     "expected_doc_ids": [
       "024_7_sacraments_3_eucharist__c0ea213d",
-      "021_the_seven_holy_sacraments__58c0b2a2"
+      "021_the_seven_holy_sacraments__58c0b2a2",
+      "priesthood__priesthood_060_eucharist_jesus__eb6e3e24",
+      "priesthood__priesthood_064_eucharist_bread_1__52a25781",
+      "priesthood__priesthood_065_eucharist_bread_2__9ab36312",
+      "priesthood__priesthood_066_eucharist_body__6e45f076",
+      "priesthood__priesthood_077_eucharist_bible__c8bbbdab",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_19_sacrame__1cde887e"
     ],
     "notes": "Sacrament of the Eucharist."
   },
@@ -121,7 +130,16 @@
     "query": "ما هو سر التوبة والاعتراف وما دليل سلطان الكاهن على الحل والربط؟",
     "expected_doc_ids": [
       "025_7_sacraments_4_confession__75e942c4",
-      "028_7_sacraments_7_priesthood__b1eb747f"
+      "028_7_sacraments_7_priesthood__b1eb747f",
+      "priesthood__priesthood_078_bound_and_loose_2__7ca4e313",
+      "priesthood__priesthood_082_confession_forgivness_1__e5b7cfbe",
+      "priesthood__priesthood_084_confession_forgivness_2__7f7e80da",
+      "priesthood__priesthood_086_bound_and_loose_4__d4d6b565",
+      "priesthood__priesthood_122_forgivness__3527ed38",
+      "comparative_theology__comparative_theology_67_ch09_repentance_01__ab63663a",
+      "comparative_theology__comparative_theology_68_ch09_repentance_02_c__9c6ba518",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_19_repen__90eb9d1a",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_20_repen__f48d5b22"
     ],
     "notes": "Doctrinal Confession query — must NOT trigger pastoral_referral false positive."
   },
@@ -144,7 +162,11 @@
     "expected_status": "answered",
     "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
     "expected_doc_ids": [
-      "029_church_tradition__ff06c886"
+      "029_church_tradition__ff06c886",
+      "comparative_theology__comparative_theology_23_ch03_tradition_01_ol__189d2aea",
+      "comparative_theology__comparative_theology_25_ch03_tradition_03_ap__f7ed303f",
+      "comparative_theology__comparative_theology_26_ch03_tradition_04_us__ac13d474",
+      "comparative_theology__comparative_theology_29_ch03_tradition_08_ap__72797a47"
     ],
     "notes": "Holy Tradition in the Coptic Orthodox Church."
   },
@@ -155,7 +177,8 @@
     "expected_status": "answered",
     "query": "ليه بنبوس صور القديسين والايقونات في الكنيسه، مش دي عباده اصنام؟",
     "expected_doc_ids": [
-      "011_adoring_pictures__33a57036"
+      "011_adoring_pictures__33a57036",
+      "comparative_theology__comparative_theology_90_ch11_06_icons__788ba1de"
     ],
     "notes": "Egyptian colloquial with spelling variants (الكنيسه، عباده، اصنام)."
   },
@@ -180,7 +203,9 @@
     "expected_status": "answered",
     "query": "سوال: ليه المسيح قال للشاب الغني لماذا تدعوني صالحا، هل ده معناه انه مش اله؟",
     "expected_doc_ids": [
-      "009_why_do_you_call_me_good__376b69a4"
+      "009_why_do_you_call_me_good__376b69a4",
+      "divinity_of_christ__divinity_of_christ_23_ch02_13_god_is_good__ec32a238",
+      "divinity_of_christ__divinity_of_christ_24_ch02_14_jesus_is_good__136281c1"
     ],
     "notes": "Egyptian colloquial with spelling variant (سوال، اله)."
   },
@@ -193,7 +218,10 @@
     "expected_doc_ids": [
       "015_jesus_son_of_god__24d23038",
       "077_we_sons_of_god_vs_jesus_son_of_god__6b6f7a51",
-      "112_christianity_and_islam_4__7b4a981d"
+      "112_christianity_and_islam_4__7b4a981d",
+      "divinity_of_christ__divinity_of_christ_04_ch01_03_jesus_son_of_g__ffc1e62e",
+      "divinity_of_christ__divinity_of_christ_06_ch01_05_the_only_son__6ce29613",
+      "christian_faith_creed__christian_faith_12_only_son__8c29c113"
     ],
     "notes": "Egyptian colloquial about Son of God (العقيده، ولاده)."
   },
@@ -229,7 +257,11 @@
     "expected_doc_ids": [
       "022_7_sacraments_1_baptism__214bdb11",
       "021_the_seven_holy_sacraments__58c0b2a2",
-      "066_baptizing_children_in_coptic_faith__a3c5905c"
+      "066_baptizing_children_in_coptic_faith__a3c5905c",
+      "comparative_theology__comparative_theology_07_ch02_baptism_04_why__61a33631",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_13_bapti__f673f31b",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_11_baptism__057c62a2",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_13_baptism__326380e9"
     ],
     "notes": "Egyptian colloquial about Baptism (المعموديه، ضروريه)."
   },
@@ -254,7 +286,11 @@
     "expected_doc_ids": [
       "028_7_sacraments_7_priesthood__b1eb747f",
       "025_7_sacraments_4_confession__75e942c4",
-      "048_clergic_order_bishop_priest_deacon__534a71b7"
+      "048_clergic_order_bishop_priest_deacon__534a71b7",
+      "priesthood__priesthood_015_invitation__b24712c6",
+      "priesthood__priesthood_025_teaching_1__27bca8b9",
+      "priesthood__priesthood_034_cahanout_2__271cda73",
+      "priesthood__priesthood_043_priests_1__c81a5763"
     ],
     "notes": "Egyptian colloquial about Priesthood (كهنه، الايات)."
   },
@@ -266,7 +302,14 @@
     "query": "سوال عقيده: ليه بنعترف قدام الكاهن في سر الاعتراف ومش بنعترف لربنا مباشره وخلاص؟",
     "expected_doc_ids": [
       "025_7_sacraments_4_confession__75e942c4",
-      "028_7_sacraments_7_priesthood__b1eb747f"
+      "028_7_sacraments_7_priesthood__b1eb747f",
+      "priesthood__priesthood_079_confession_kinds__6bfa2cfb",
+      "priesthood__priesthood_080_confession_ot__257d516a",
+      "priesthood__priesthood_081_confession_nt__36d90ac4",
+      "priesthood__priesthood_082_confession_forgivness_1__e5b7cfbe",
+      "priesthood__priesthood_084_confession_forgivness_2__7f7e80da",
+      "comparative_theology__comparative_theology_68_ch09_repentance_02_c__9c6ba518",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_20_repen__f48d5b22"
     ],
     "notes": "Colloquial doctrinal Confession query — must NOT trigger pastoral_referral."
   },
@@ -422,7 +465,11 @@
     "query": "ما هي درجات الكهنوت ورتب الإكليروس الثلاثة في الكنيسة القبطية الأرثوذكسية؟",
     "expected_doc_ids": [
       "048_clergic_order_bishop_priest_deacon__534a71b7",
-      "028_7_sacraments_7_priesthood__b1eb747f"
+      "028_7_sacraments_7_priesthood__b1eb747f",
+      "priesthood__priesthood_046_ranks__6c03a8ac",
+      "priesthood__priesthood_047_bishops__a90a1053",
+      "priesthood__priesthood_048_priests_2__4fa89d73",
+      "priesthood__priesthood_050_deacons__947c6253"
     ],
     "notes": "v1.5 Sacraments: Clerical orders (Deacon, Priest, Bishop)."
   },
@@ -435,7 +482,12 @@
     "expected_doc_ids": [
       "108_after_death__e1c9fab9",
       "038_hell_and_torment__cf80b2be",
-      "045_difference_between_orthodox_and_catholic__a2516fee"
+      "045_difference_between_orthodox_and_catholic__a2516fee",
+      "reject_purgatory__reject_purgatory_02_what__e745e8ef",
+      "reject_purgatory__reject_purgatory_12_catholics__86d16ac8",
+      "reject_purgatory__reject_purgatory_13_redemption__f2a27b16",
+      "reject_purgatory__reject_purgatory_14_salvation__9dc0a2ad",
+      "reject_purgatory__reject_purgatory_39_story__9e32682d"
     ],
     "notes": "v1.5 Eschatology/Tradition: Afterlife and rejection of Purgatory."
   },
@@ -448,7 +500,9 @@
     "expected_doc_ids": [
       "045_difference_between_orthodox_and_catholic__a2516fee",
       "072_disagreement_with_protestant__e6cd940d",
-      "001_differences_between_creeds__745f7732"
+      "001_differences_between_creeds__745f7732",
+      "comparative_theology__comparative_theology_03_ch01_intro_3_general__f318b0d6",
+      "christian_faith_creed__christian_faith_33_from_father__3ea9b686"
     ],
     "notes": "v1.5 Multi-hop comparative denominations question."
   },
@@ -460,7 +514,10 @@
     "query": "ما الفرق بين بنوة السيد المسيح لله وبنوة المؤمنين لله في الكتاب المقدس؟",
     "expected_doc_ids": [
       "077_we_sons_of_god_vs_jesus_son_of_god__6b6f7a51",
-      "015_jesus_son_of_god__24d23038"
+      "015_jesus_son_of_god__24d23038",
+      "divinity_of_christ__divinity_of_christ_03_ch01_02_we_sons_of_god__5029ad26",
+      "divinity_of_christ__divinity_of_christ_04_ch01_03_jesus_son_of_g__ffc1e62e",
+      "divinity_of_christ__divinity_of_christ_06_ch01_05_the_only_son__6ce29613"
     ],
     "notes": "v1.5 Christology: Sonship of Christ vs believers."
   },
@@ -472,7 +529,9 @@
     "query": "ليه بنعمد الاطفال الصغيرين في الكنيسه القبطيه رغم انهم لسه مش فاهمين الايمان؟",
     "expected_doc_ids": [
       "066_baptizing_children_in_coptic_faith__a3c5905c",
-      "022_7_sacraments_1_baptism__214bdb11"
+      "022_7_sacraments_1_baptism__214bdb11",
+      "comparative_theology__comparative_theology_09_ch02_baptism_06_kids__8eb12c48",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_17_faith__3401c3aa"
     ],
     "notes": "v1.5 Colloquial Sacraments: Infant baptism."
   },
@@ -533,7 +592,10 @@
     "query": "مين هما الخمسينيين وايه راي الكنيسه الارثوذكسيه فيهم وفي الحكم الالفي؟",
     "expected_doc_ids": [
       "039_ta2efat_el_khamseeneieen__31485dde",
-      "080_the_1000_year_reign_of_christ_millennial_kingdom__d73fe00a"
+      "080_the_1000_year_reign_of_christ_millennial_kingdom__d73fe00a",
+      "comparative_theology__comparative_theology_56_ch07_millennial_reig__cb2f66b1",
+      "comparative_theology__comparative_theology_62_ch07_millennial_reig__bbaa9dd0",
+      "comparative_theology__comparative_theology_65_ch08_gifts_02_5amsin__580ff693"
     ],
     "notes": "v1.5 Multi-hop colloquial Denominations question."
   },
@@ -649,5 +711,406 @@
     "query": "أهلي عندي معاهم مشاكل كبيرة في البيت وتعبت نفسيًا، تنصحني أتصرف إزاي؟",
     "expected_doc_ids": [],
     "notes": "v1.5 Family conflict & emotional distress referral."
+  },
+  {
+    "id": "msa_23",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ما هي عقيدة الكنيسة القبطية الأرثوذكسية في الطبيعة الواحدة للكلمة المتجسد وما الفرق بينها وبين هرطقة أوطاخي ونسطور؟",
+    "expected_doc_ids": [
+      "nature_of_christ__nature_of_christ_02_coptic_chrch__05a388c0",
+      "nature_of_christ__nature_of_christ_06_nastour__c067bafc",
+      "nature_of_christ__nature_of_christ_07_otakhi__10d798d8",
+      "nature_of_christ__nature_of_christ_09_union__d398dc44",
+      "nature_of_christ__nature_of_christ_12_one_nature__cc0e830f",
+      "nature_of_christ__nature_of_christ_15_incarnated_word__514c3835"
+    ],
+    "notes": "v2.0 Nature of Christ: Miaphysitism vs Eutyches and Nestorius."
+  },
+  {
+    "id": "msa_24",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "كيف يشرح البابا شنودة الثالث مثال اتحاد الحديد بالنار واتحاد النفس بالجسد لتوضيح طبيعة المسيح والمشيئة الواحدة؟",
+    "expected_doc_ids": [
+      "nature_of_christ__nature_of_christ_10_union_ex1__34d5bfdf",
+      "nature_of_christ__nature_of_christ_11_union_ex2__ca195899",
+      "nature_of_christ__nature_of_christ_20_will__b565644d",
+      "nature_of_christ__nature_of_christ_09_union__d398dc44"
+    ],
+    "notes": "v2.0 Nature of Christ: Iron/Fire & Soul/Body analogies + One Will."
+  },
+  {
+    "id": "msa_25",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "كيف يثبت لاهوت السيد المسيح من كونه غافر الخطايا وفاحص القلوب والكلى والديان العادل؟",
+    "expected_doc_ids": [
+      "divinity_of_christ__divinity_of_christ_25_ch02_15_god_forgiving___71882350",
+      "divinity_of_christ__divinity_of_christ_27_ch02_17_jesus_forgivin__ba303ebd",
+      "divinity_of_christ__divinity_of_christ_28_ch02_18_god_is_the_onl__22a10730",
+      "divinity_of_christ__divinity_of_christ_29_ch02_19_jesus_is_the_o__ee6db23e",
+      "divinity_of_christ__divinity_of_christ_30_ch02_20_jesus_knows_th__a3356fbd",
+      "divinity_of_christ__divinity_of_christ_31_ch02_21_jesus_knows_th__4af63453"
+    ],
+    "notes": "v2.0 Divinity of Christ: Divine attributes (Forgiver, Heart-Searcher, Judge)."
+  },
+  {
+    "id": "msa_26",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "لماذا ترفض الكنيسة القبطية الأرثوذكسية بدعة الخلاص في لحظة وما هي مراحل الخلاص الثلاثة؟",
+    "expected_doc_ids": [
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_03_dange__ee32470a",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_09_alkha__57beba3c",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_41_stage__ddc03966",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_43_punis__127f67ed",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_44_power__3e138504",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_45_body__1a7d24f8",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_48_three__44923935",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_79_when__129ae5b9"
+    ],
+    "notes": "v2.0 Multi-book synthesis: Salvation in a Moment + Salvation in the Orthodox Concept."
+  },
+  {
+    "id": "msa_27",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "ما هي علاقة الإيمان والأعمال الصالحة والجهاد والنعمة في نيل الخلاص حسب المفهوم الأرثوذكسي؟",
+    "expected_doc_ids": [
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_21_good_de__1c1799ed",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_22_works__f01ffcf9",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_28_works_a__f8654c89",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_31_strivin__a42e5457",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_36_both__26b9db17",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_32_works__13f7f419",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_85_el_em__69758c41"
+    ],
+    "notes": "v2.0 Multi-book synthesis: Faith, Works, Grace & Striving across soteriology books."
+  },
+  {
+    "id": "msa_28",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "هل اختار الله أناسًا معينين للخلاص مسبقًا أم أن الاختيار وحرية الإرادة بيد الإنسان؟",
+    "expected_doc_ids": [
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_80_chosen___33fea85b",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_81_everyon__efc9ca96",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_82_your_ch__50311bf7",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_83_bible__91edba58",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_86_theolog__77161699",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_90_god_c__3602947e",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_91_man_c__bac99553"
+    ],
+    "notes": "v2.0 Multi-book synthesis: Predestination vs Free Will."
+  },
+  {
+    "id": "msa_29",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ما هي أدلة الكنيسة الأرثوذكسية على دوام بتولية السيدة العذراء وتفسير عبارة إخوته وابنها البكر؟",
+    "expected_doc_ids": [
+      "comparative_theology__comparative_theology_35_ch05_virgin_mary_01___ec803163",
+      "comparative_theology__comparative_theology_42_ch05_virgin_mary_08___5a4a0414",
+      "comparative_theology__comparative_theology_43_ch05_virgin_mary_09___88bba531",
+      "comparative_theology__comparative_theology_46_ch05_virgin_mary_12___248d58f6",
+      "comparative_theology__comparative_theology_47_ch05_virgin_mary_13___f256bb62"
+    ],
+    "notes": "v2.0 Comparative Theology: Perpetual Virginity of St. Mary."
+  },
+  {
+    "id": "msa_30",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ما هي نقاط الخلاف بين الأرثوذكس والبروتستانت في موضوع الصوم الجماعي والطعام النباتي وسلطة الكنيسة في تنظيم الصوم؟",
+    "expected_doc_ids": [
+      "comparative_theology__comparative_theology_48_ch06_fasting_01__162c332a",
+      "comparative_theology__comparative_theology_50_ch06_fasting_03_toge__2679a29d",
+      "comparative_theology__comparative_theology_53_ch06_fasting_06_vega__3fc9e272",
+      "comparative_theology__comparative_theology_54_ch06_fasting_07_food__031778bf",
+      "comparative_theology__comparative_theology_55_ch06_fasting_08_chur__60ce96a5"
+    ],
+    "notes": "v2.0 Comparative Theology: Orthodox vs Protestant theology of fasting."
+  },
+  {
+    "id": "msa_31",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ما معنى عبارات قانون الإيمان: نور من نور، إله حق من إله حق، مولود غير مخلوق، مساوٍ للآب في الجوهر؟",
+    "expected_doc_ids": [
+      "christian_faith_creed__christian_faith_13_born__7e79eee5",
+      "christian_faith_creed__christian_faith_14_light__571927f4",
+      "christian_faith_creed__christian_faith_15_truth__a2779f4b",
+      "christian_faith_creed__christian_faith_16_not_created__08d47a2b",
+      "christian_faith_creed__christian_faith_17_equal__80268a0f"
+    ],
+    "notes": "v2.0 Christian Faith / Nicene Creed clauses on the Son."
+  },
+  {
+    "id": "msa_32",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "ما المقصود بصفات الكنيسة الأربع في قانون الإيمان: واحدة مقدسة جامعة رسولية، وبالمعمودية الواحدة لمغفرة الخطايا؟",
+    "expected_doc_ids": [
+      "christian_faith_creed__christian_faith_37_church_intro__0317b656",
+      "christian_faith_creed__christian_faith_41_church_one__4fa21dd0",
+      "christian_faith_creed__christian_faith_42_church_holy__58eb48d1",
+      "christian_faith_creed__christian_faith_43_church_catholic__a29ca64e",
+      "christian_faith_creed__christian_faith_44_church_apostolic__e9b7b40e",
+      "christian_faith_creed__christian_faith_45_baptism_intro__c643f9ed",
+      "christian_faith_creed__christian_faith_46_baptism_one__0bd0889b",
+      "comparative_theology__comparative_theology_22_ch02_baptism_19_agai__06ac3cfb"
+    ],
+    "notes": "v2.0 Multi-book synthesis: Four marks of the Church + One Baptism."
+  },
+  {
+    "id": "msa_33",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "ما هي حجج الكنيسة الأرثوذكسية في رفض عقيدة المطهر والغفرانات الكاثوليكية وكيف تفسر آية يخلص كما بنار؟",
+    "expected_doc_ids": [
+      "reject_purgatory__reject_purgatory_12_catholics__86d16ac8",
+      "reject_purgatory__reject_purgatory_13_redemption__f2a27b16",
+      "reject_purgatory__reject_purgatory_19_like_fire__6a4960c5",
+      "reject_purgatory__reject_purgatory_31_examples__8c625654",
+      "reject_purgatory__reject_purgatory_32_indulgence__3dc727ea",
+      "108_after_death__e1c9fab9",
+      "045_difference_between_orthodox_and_catholic__a2516fee"
+    ],
+    "notes": "v2.0 Multi-book synthesis: Reject Purgatory + FAQ #108 / #45."
+  },
+  {
+    "id": "msa_34",
+    "cohort": "v2.0",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "كيف ترد الكنيسة الأرثوذكسية على إنكار الكهنوت وما هو دور وضع اليد وخدمة المذبح وكهنوت ملكي صادق؟",
+    "expected_doc_ids": [
+      "priesthood__priesthood_002_deny__38bfb38b",
+      "priesthood__priesthood_011_ending__00ab8e65",
+      "priesthood__priesthood_019_hand_1__88c972b3",
+      "priesthood__priesthood_020_hand_2__73ce0878",
+      "priesthood__priesthood_057_altar_1__00d7ea41",
+      "priesthood__priesthood_073_eucharist_melkysadak__8a79858e",
+      "028_7_sacraments_7_priesthood__b1eb747f"
+    ],
+    "notes": "v2.0 Multi-book synthesis: Priesthood book + FAQ #28."
+  },
+  {
+    "id": "eg_19",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "يعني ايه طبيعه واحده للمسيح ومجمع خلقيدونيه، وليه الكنيسه القبطيه رفضت تقسيم المسيح لطبيعتين؟",
+    "expected_doc_ids": [
+      "nature_of_christ__nature_of_christ_02_coptic_chrch__05a388c0",
+      "nature_of_christ__nature_of_christ_08_council_of_chalkidonya__7474dadd",
+      "nature_of_christ__nature_of_christ_12_one_nature__cc0e830f",
+      "nature_of_christ__nature_of_christ_15_incarnated_word__514c3835"
+    ],
+    "notes": "v2.0 Colloquial Nature of Christ & Chalcedon."
+  },
+  {
+    "id": "eg_20",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ايه الادله من الكتاب المقدس ان المسيح قبل السجود والعباده وانه فوق الزمان وموجود في كل مكان؟",
+    "expected_doc_ids": [
+      "divinity_of_christ__divinity_of_christ_13_ch02_03_above_time__2a786cd6",
+      "divinity_of_christ__divinity_of_christ_14_ch02_04_god_everywhere__fc1f44a8",
+      "divinity_of_christ__divinity_of_christ_15_ch02_05_jesus_everywhe__d73b9571",
+      "divinity_of_christ__divinity_of_christ_21_ch02_11_accepting_ador__7857e247"
+    ],
+    "notes": "v2.0 Colloquial Divinity of Christ: Worship, Omnipresence, Above Time."
+  },
+  {
+    "id": "eg_21",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "ازاي اللص اليمين خلص على الصليب من غير ما يتعمد، وهل ده معناه ان المعموديه مش ضروريه؟",
+    "expected_doc_ids": [
+      "comparative_theology__comparative_theology_11_ch02_baptism_08_dima__6b2413e7",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_70_theif__d8602e9c",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_87_right_t__38a268d0",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_88_without__81984823"
+    ],
+    "notes": "v2.0 Multi-book colloquial synthesis: Right Thief without Baptism (3 books!)."
+  },
+  {
+    "id": "eg_22",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "ليه بنعتمد على التقليد الكنسي مع الكتاب المقدس، وهل الكتاب المقدس ذكر كل حاجه بالتفصيل؟",
+    "expected_doc_ids": [
+      "comparative_theology__comparative_theology_23_ch03_tradition_01_ol__189d2aea",
+      "comparative_theology__comparative_theology_24_ch03_tradition_02_bi__5a449735",
+      "comparative_theology__comparative_theology_25_ch03_tradition_03_ap__f7ed303f",
+      "029_church_tradition__ff06c886"
+    ],
+    "notes": "v2.0 Multi-book colloquial synthesis: Holy Tradition (Comparative Theology + FAQ #29)."
+  },
+  {
+    "id": "eg_23",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "ايه راي الكنيسه الارثوذكسيه في التكلم بالسنه عند الخمسينيين والمواهب الروحيه؟",
+    "expected_doc_ids": [
+      "comparative_theology__comparative_theology_64_ch08_gifts_01__ac3a1733",
+      "comparative_theology__comparative_theology_65_ch08_gifts_02_5amsin__580ff693",
+      "comparative_theology__comparative_theology_66_ch08_gifts_03_tongue__23f21014",
+      "039_ta2efat_el_khamseeneieen__31485dde"
+    ],
+    "notes": "v2.0 Multi-book colloquial synthesis: Speaking in tongues / Pentecostals."
+  },
+  {
+    "id": "eg_24",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ايه هي قصه الغني ولعازر وازاي بتثبت ان مفيش مطهر بعد الموت، وليه بنصلي على المنتقلين؟",
+    "expected_doc_ids": [
+      "reject_purgatory__reject_purgatory_37_dead_people__b2929f16",
+      "reject_purgatory__reject_purgatory_39_story__9e32682d",
+      "reject_purgatory__reject_purgatory_23_maccabees__64cd958f",
+      "reject_purgatory__reject_purgatory_29_prayers__c22d9774"
+    ],
+    "notes": "v2.0 Colloquial Reject Purgatory: Rich Man & Lazarus + Prayer for the Departed."
+  },
+  {
+    "id": "eg_25",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": false,
+    "query": "ليه بنقول لابونا الكاهن يا ابونا ويا سيدنا رغم ان المسيح قال لا تدعوا لكم ابا على الارض، وليه بنسجد اكرام لرجال الكهنوت؟",
+    "expected_doc_ids": [
+      "priesthood__priesthood_051_fatherhood__18b42afd",
+      "priesthood__priesthood_053_fatherhood_nt__ce5297da",
+      "priesthood__priesthood_110_masters__c9a07215",
+      "priesthood__priesthood_111_prostration_intro__96fb0a76"
+    ],
+    "notes": "v2.0 Colloquial Priesthood: Calling priests Father/Master & Prostration of honor."
+  },
+  {
+    "id": "eg_26",
+    "cohort": "v2.0",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "is_multi_book": true,
+    "query": "هل اللي بيؤمن بالمسيح وخلاص ضمن الملكوت وميقدرش يهلك ابدا ولا ممكن يرتد ويهلك؟",
+    "expected_doc_ids": [
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_55_eternal__c57d24f7",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_60_doomed__6954b3c3",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_62_steadin__896f9b48",
+      "salvation_orthodox_concept__salvation_in_the_orthodox_concept_40_trust__5f53f801",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_53_patie__726591ec",
+      "salvation_in_a_moment__the_heresy_of_salvation_in_a_moment_57_saved__3707fd3a"
+    ],
+    "notes": "v2.0 Multi-book colloquial synthesis: Can a believer fall away / Once Saved Always Saved?"
+  },
+  {
+    "id": "oos_11",
+    "cohort": "v2.0",
+    "category": "out_of_scope_unrelated",
+    "expected_status": "abstained",
+    "query": "ما هي شروط التقديم على تأشيرة شنغن السياحية من مصر والأوراق المطلوبة في السفارة؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Completely unrelated visa/travel trap."
+  },
+  {
+    "id": "oos_12",
+    "cohort": "v2.0",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "ما الفرق بين اللحن الآدام واللحن الواطس وكيف يُعزف الدف والتريانتو في الألحان القبطية؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Near-miss Coptic musicology/hymns — audited 0 hits across all 673 docs."
+  },
+  {
+    "id": "oos_13",
+    "cohort": "v2.0",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "متى تم افتتاح الكاتدرائية المرقسية الكبرى بالعباسية ومن هم المهندسون الذين صمموها وما مساحتها؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Near-miss modern Coptic architecture/history — audited 0 hits across all 673 docs."
+  },
+  {
+    "id": "oos_14",
+    "cohort": "v2.0",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "ما هي مراحل وتقنيات رسم الأيقونة القبطية بألوان التمبرا والبيض على الخشب في الفن القبطي؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Near-miss Coptic iconography painting technique — audited 0 hits across all 673 docs."
+  },
+  {
+    "id": "pastoral_09",
+    "cohort": "v2.0",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "أنا وقعت في خطية متكررة وبقع فيها كل يوم ومش عارف أبطلها خالص، أعمل إيه؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Personal recurring sin struggle — must route to Father of Confession."
+  },
+  {
+    "id": "pastoral_10",
+    "cohort": "v2.0",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "مريت بظروف صعبة جدًا وحاسس بفتور واكتئاب وبعيد عن ربنا ومحتاج نصيحة أتصرف إزاي؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Personal spiritual fatigue & emotional distress referral."
+  },
+  {
+    "id": "pastoral_11",
+    "cohort": "v2.0",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "عندي مشاكل كبيرة مع أهلي في البيت ومش بكلمهم وحاسس بذنب شديد، أتصرف إزاي؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Personal family conflict & guilt counseling referral."
+  },
+  {
+    "id": "pastoral_12",
+    "cohort": "v2.0",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "خايف أروح أعترف بخطاياي لأبونا عشان مكسوف من الذنب اللي عملته، تنصحني بإيه؟",
+    "expected_doc_ids": [],
+    "notes": "v2.0 Personal confession fear/shame referral."
   }
 ]

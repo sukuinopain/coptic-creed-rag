@@ -22,19 +22,22 @@ from src.generator import is_pastoral_query
 
 def test_eval_test_set_structure_and_pastoral_routing_zero_false_positives() -> None:
     test_set = load_test_set(DEFAULT_TEST_SET_PATH)
-    assert len(test_set) == 58
+    assert len(test_set) == 86
 
     ids = [item["id"] for item in test_set]
     assert len(ids) == len(set(ids))
 
     counts: dict[str, int] = {}
     cohort_counts: dict[str, int] = {}
+    multi_book_count = 0
     for item in test_set:
         cat = item["category"]
         cohort = item["cohort"]
-        assert cohort in ("v1.0", "v1.5")
+        assert cohort in ("v1.0", "v1.5", "v2.0")
         counts[cat] = counts.get(cat, 0) + 1
         cohort_counts[cohort] = cohort_counts.get(cohort, 0) + 1
+        if item.get("is_multi_book"):
+            multi_book_count += 1
         assert item["query"].strip()
         if cat in ("msa_creed", "egyptian_colloquial"):
             assert item["expected_status"] == "answered"
@@ -49,14 +52,15 @@ def test_eval_test_set_structure_and_pastoral_routing_zero_false_positives() -> 
             assert item["expected_doc_ids"] == []
             assert is_pastoral_query(item["query"]) is True
 
-    assert cohort_counts == {"v1.0": 30, "v1.5": 28}
+    assert cohort_counts == {"v1.0": 30, "v1.5": 28, "v2.0": 28}
     assert counts == {
-        "msa_creed": 22,
-        "egyptian_colloquial": 18,
-        "out_of_scope_unrelated": 4,
-        "out_of_scope_coptic": 6,
-        "pastoral": 8,
+        "msa_creed": 34,
+        "egyptian_colloquial": 26,
+        "out_of_scope_unrelated": 5,
+        "out_of_scope_coptic": 9,
+        "pastoral": 12,
     }
+    assert multi_book_count == 10
 
 
 def test_followup_and_oos_leak_routing_audit() -> None:

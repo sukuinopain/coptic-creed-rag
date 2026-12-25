@@ -204,6 +204,12 @@ def test_pastoral_detection_catches_personal_queries_without_doctrinal_false_pos
         is True
     )
     assert is_pastoral_query("في مشاكل وخلافات بيني وبين خطيبي ووصلنا للانفصال أعمل إيه؟") is True
+    assert (
+        is_pastoral_query(
+            "مريت بظروف صعبة جدًا وحاسس بفتور واكتئاب وبعيد عن ربنا ومحتاج نصيحة أتصرف إزاي؟"
+        )
+        is True
+    )
 
     # Doctrinal creed questions about Confession / Matrimony / Divorce -> False
     assert is_pastoral_query("ما هو سر التوبة والاعتراف في الكنيسة القبطية؟") is False
@@ -738,3 +744,129 @@ def test_level3_colloquial_followup_tracks_prior_attempts_and_avoids_looping() -
     assert "[محاولة سابقة 1]" in sent_user
     assert "[محاولة سابقة 2]" in sent_user
     assert "المحاولة الثالثة أو أكثر" in sent_user
+
+
+def test_parent_expansion_verifies_bible_verse_outside_child_and_persists_in_followup() -> None:
+    parent_full_text = (
+        "طبيعة المسيح — الفصل الأول\n\n"
+        "السيد المسيح قدوس بلا شر ولا دنس، كما شهد الرسول بولس بوضوح (عب 7: 26)، "
+        "وقد اتحد لاهوته بناسوته بغير اختلاط ولا امتزاج."
+    )
+    # Two sibling children share parent_01; neither child slice contains "(عب 7: 26)" directly!
+    child_a = _make_chunk(
+        chunk_id="nature__ch01__chunk_01",
+        doc_id="nature__ch01",
+        chunk_index=1,
+        total_chunks=2,
+        question_title="الفصل الأول",
+        text_display="وقد اتحد لاهوته بناسوته بغير اختلاط ولا امتزاج.",
+        url="https://st-takla.org/books/nature/01.html",
+    )
+    child_a.parent_id = "nature__ch01__parent_01"
+    child_a.parent_text = parent_full_text
+    child_a.author = "قداسة البابا شنودة الثالث"
+    child_a.book_title = "طبيعة المسيح"
+    child_a.chapter_title = "الفصل الأول"
+    child_a.source_type = "book"
+
+    child_b = _make_chunk(
+        chunk_id="nature__ch01__chunk_02",
+        doc_id="nature__ch01",
+        chunk_index=2,
+        total_chunks=2,
+        question_title="الفصل الأول",
+        text_display="اتحاد اللاهوت بالناسوت دائم منذ لحظة التجسد.",
+        url="https://st-takla.org/books/nature/01.html",
+    )
+    child_b.parent_id = "nature__ch01__parent_01"
+    child_b.parent_text = parent_full_text
+    child_b.author = "قداسة البابا شنودة الثالث"
+    child_b.book_title = "طبيعة المسيح"
+    child_b.chapter_title = "الفصل الأول"
+    child_b.source_type = "book"
+
+    # 1. Deduplication emits parent_full_text ONCE even when 2 children share parent_id.
+    grouped = deduplicate_sources([child_a, child_b])
+    assert len(grouped) == 1
+    assert grouped[0].excerpts == [parent_full_text]
+    assert grouped[0].author == "قداسة البابا شنودة الثالث"
+
+    # 2. LLM cites (عب 7: 26) from expanded parent -> verifier passes with 0 retries!
+    ret = FakeRetriever(_make_retrieval_result(query="ما طبيعة المسيح؟", chunks=[child_a, child_b]))
+    llm = FakeLLMClient(
+        payload={
+            "status": "answered",
+            "answer": "السيد المسيح قدوس بلا شر ولا دنس (عب 7: 26) واتحد لاهوته بناسوته [1].",
+            "cited_source_ids": [1],
+        }
+    )
+    gen = GroundedGenerator(retriever=ret, llm_client=llm)
+    res = gen.answer("ما طبيعة المسيح؟")
+
+    assert res.status == "answered"
+    assert res.verification is not None
+    assert res.verification.passed is True
+    assert res.verification.retried is False
+    assert len(llm.calls) == 1
+    assert "(عب 7: 26)" in llm.calls[0][1]
+    assert "المؤلف: قداسة البابا شنودة الثالث" in llm.calls[0][1]
+    assert "(كتاب لاهوتي)" in llm.calls[0][1]
+    assert res.citations[0].author == "قداسة البابا شنودة الثالث"
+    assert res.citations[0].book_title == "طبيعة المسيح"
+    assert (
+        "قداسة البابا شنودة الثالث — كتاب «طبيعة المسيح» — الفصل الأول"
+        in res.render_full_answer()
+    )
+
+    # 3. Follow-up clarification preserves expanded parent_text and verifies (عب 7: 26) cleanly!
+    fu_ctx = FollowUpContext(
+        previous_query="ما طبيعة المسيح؟",
+        previous_answer=res.answer,
+        previous_status="answered",
+        chunks=res.retrieval.chunks if res.retrieval else [],
+        previous_question_title="الفصل الأول",
+        simplification_level=0,
+    )
+    llm_fu = FakeLLMClient(
+        payload={
+            "status": "answered",
+            "answer": "ببساطة: المسيح قدوس بلا خطية (عب 7: 26) ولاهوته متحد بناسوته [1].",
+            "cited_source_ids": [1],
+        }
+    )
+    res_fu = GroundedGenerator(retriever=ret, llm_client=llm_fu).answer(
+        "وضحلي اكتر",
+        follow_up=fu_ctx,
+    )
+    assert res_fu.status == "answered"
+    assert res_fu.verification is not None
+    assert res_fu.verification.passed is True
+    assert "(عب 7: 26)" in llm_fu.calls[0][1]
+
+    # 4. Grouped inline brackets like "[1, 2]" normalize cleanly to "[1][2]" with no duplicate tail.
+    from src.generator import validate_and_remap_citations
+
+    src1 = grouped[0]
+    src2 = deduplicate_sources(
+        [
+            _make_chunk(
+                chunk_id="b2__c1",
+                doc_id="b2",
+                chunk_index=1,
+                total_chunks=1,
+                question_title="كتاب آخر",
+                text_display="نص موثق ثانٍ",
+                url="https://st-takla.org/b2.html",
+            )
+        ]
+    )[0]
+    src2.source_id = 2
+    st_out, ans_out, cites_out = validate_and_remap_citations(
+        status="answered",
+        answer="توضح المصادر هذه الحقيقة بوضوح [1, 2].",
+        cited_source_ids=[1, 2],
+        sources=[src1, src2],
+    )
+    assert st_out == "answered"
+    assert ans_out == "توضح المصادر هذه الحقيقة بوضوح [1][2]."
+    assert len(cites_out) == 2

@@ -1,0 +1,181 @@
+{
+  "query_count": 4,
+  "category_counts": {
+    "egyptian_colloquial": 1,
+    "msa_creed": 1,
+    "out_of_scope_coptic": 1,
+    "pastoral": 1
+  },
+  "config": {
+    "top_k": 5,
+    "dense_threshold": 0.82,
+    "rerank_gray_zone": [
+      0.8,
+      0.85
+    ],
+    "reranker_threshold": -1.0,
+    "with_reranker": false,
+    "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+  },
+  "timings": {
+    "e5_load_ms": 50760.92,
+    "reranker_load_ms": 3028.02
+  },
+  "modes": [],
+  "followup_routing": {
+    "passed": 6,
+    "total": 6,
+    "pass_rate": 1.0,
+    "cases": [
+      {
+        "id": "fu_clarify_01",
+        "query": "مش فاهم وضحلي اكتر",
+        "expected_route": "clarification",
+        "actual_route": "clarification",
+        "ok": true
+      },
+      {
+        "id": "fu_pushback_01",
+        "query": "بس انت بعت نفس الرساله، فيه ابسط؟",
+        "expected_route": "clarification",
+        "actual_route": "clarification",
+        "ok": true
+      },
+      {
+        "id": "fu_topical_01",
+        "query": "طب والكاثوليك؟",
+        "expected_route": "topical",
+        "actual_route": "topical",
+        "ok": true
+      },
+      {
+        "id": "fu_topical_02",
+        "query": "وما الدليل من العهد القديم؟",
+        "expected_route": "topical",
+        "actual_route": "topical",
+        "ok": true
+      },
+      {
+        "id": "fu_oos_leak_01",
+        "query": "وهل يجوز أكل السمك في الصوم الكبير؟",
+        "expected_route": "standalone",
+        "actual_route": "standalone",
+        "ok": true
+      },
+      {
+        "id": "fu_oos_leak_02",
+        "query": "وهل يوجد كشري في الإسكندرية؟",
+        "expected_route": "standalone",
+        "actual_route": "standalone",
+        "ok": true
+      }
+    ]
+  },
+  "dense_calibration": null,
+  "reranker_calibration": null,
+  "generation_eval": [
+    {
+      "model": "gemini/gemini-3.5-flash-lite",
+      "rerank_mode": "auto",
+      "total_queries": 4,
+      "status_matches": 4,
+      "status_accuracy": 1.0,
+      "invalid_citation_count": 0,
+      "citation_validity_rate": 1.0,
+      "api_error_count": 0,
+      "avg_latency_ms": 4555.87,
+      "per_query": [
+        {
+          "id": "eg_21",
+          "category": "egyptian_colloquial",
+          "query": "ازاي اللص اليمين خلص على الصليب من غير ما يتعمد، وهل ده معناه ان المعموديه مش ضروريه؟",
+          "expected_status": "answered",
+          "actual_status": "answered",
+          "status_ok": true,
+          "citation_count": 2,
+          "cited_books": [
+            "اللاهوت المقارن",
+            "بدعة الخلاص في لحظة"
+          ],
+          "citations_valid": true,
+          "verification_passed": true,
+          "verified_verse_count": 0,
+          "ungrounded_verses": [],
+          "terminology_fixes": [],
+          "reranked": false,
+          "best_dense_score": 0.8558459877967834,
+          "best_reranker_score": null,
+          "latency_ms": 12934.94,
+          "error": null,
+          "rendered_answer": "إن اللص اليمين قد نال معمودية هي أفضل معمودية؛ إذ إن المعمودية في جوهرها هي موت مع المسيح، واللص اليمين قد صلب مع المسيح صلبًا حقيقيًا ومات معه موتًا حقيقيًا، فصار موته بهذا الوضع معمودية مثالية في أعمق صورها [1, 2]. وكما يوضح ذلك، فإن المعمودية لازمة وضرورية، ومثال خلاص اللص لا يعني عدم ضرورتها، بل إن اللص قد نال جوهر المعمودية وهو الموت والاتحاد بالمسيح [1, 2]. [1][2]\n\nالمصادر:\n[1] قداسة البابا شنودة الثالث — كتاب «اللاهوت المقارن» — 11- كيف خلص اللص اليمين دون معمودية؟\n    https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/31-Lahout-Mokaran-1/Comparative-Theology-11-CH02-Baptism-08-Dimas.html\n[2] قداسة البابا شنودة الثالث — كتاب «بدعة الخلاص في لحظة» — 70- هل خلص اللص في لحظة؟!\n    https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/34-Bed3et-El-Khalas-Fi-Lahza/The-Heresy-of-Salvation-in-a-Moment__70-Theif.html"
+        },
+        {
+          "id": "msa_27",
+          "category": "msa_creed",
+          "query": "ما هي علاقة الإيمان والأعمال الصالحة والجهاد والنعمة في نيل الخلاص حسب المفهوم الأرثوذكسي؟",
+          "expected_status": "answered",
+          "actual_status": "answered",
+          "status_ok": true,
+          "citation_count": 4,
+          "cited_books": [
+            "الخلاص في المفهوم الأرثوذكسي",
+            "بدعة الخلاص في لحظة"
+          ],
+          "citations_valid": true,
+          "verification_passed": true,
+          "verified_verse_count": 0,
+          "ungrounded_verses": [],
+          "terminology_fixes": [],
+          "reranked": false,
+          "best_dense_score": 0.8630940914154053,
+          "best_reranker_score": null,
+          "latency_ms": 2209.28,
+          "error": null,
+          "rendered_answer": "حسب المفهوم الأرثوذكسي، لا يوجد خلاص إلا بدم المسيح وحده، إذ أن جميع الأعمال الصالحة وحدها لا يمكن أن تخلص الإنسان بدون الإيمان بدم المسيح واستحقاقاته [1, 3]. فالإيمان هو إيمان بدم المسيح، والأعمال هي أعمال مؤسسة على استحقاقات هذا الدم [1]. أما عن علاقة الإيمان والأعمال والنعمة والجهاد في الخلاص، فتتضح في النقاط التالية:\n\n1. الإيمان والأعمال الصالحة: تضيف الأرثوذكسية إلى جوار الإيمان والنعمة السلوك والأعمال كثمر لهما ويدل عليهما [2]. فالأعمال الصالحة هي ثمرة الإيمان وبرهان على وجوده وبها يكمل الإيمان [3]، إذ إن (الإيمان بدون أعمال ميت) [1]. والأعمال الصالحة لازمة للخلاص ولا يتم الخلاص بدونها، رغم أنها لا يتم الخلاص بسببها وحدها بل تؤهل لاستحقاق دم المسيح [3]. أما الآيات التي تهاجم الأعمال في الكتاب المقدس، فيقصد بها الأعمال وحدها بدون دم المسيح أو أعمال الناموس (الخاصة بشريعة العهد القديم) [1, 3].\n\n2. النعمة والجهاد البشري: الحياة الروحية الأرثوذكسية هي شركة مع الروح القدس؛ فالروح يعين والنعمة تعمل والإنسان يجاهد [4]. وتحتاج أعمال الإنسان الصالحة إلى مؤازرة من النعمة، فالمسيح قال: (بدوني لا تقدرون أن تعملوا شيئًا)، وبذلك تكون أعمالنا الصالحة نتيجة لاشتراك إرادتنا مع عمل الروح القدس فينا [3]. والنعمة لا تعمل وحدها كل شيء، بل لابد للإنسان أن يجاهد ضد الخطية وينتصر وينال المكافأة كشرط للنعيم الأبدي [4].\n\nالمصادر:\n[1] قداسة البابا شنودة الثالث — كتاب «الخلاص في المفهوم الأرثوذكسي» — 5- لا خلاص إلا بدم المسيح وحده\n    https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/33-El-Khalas-Fel-Mafhoum-El-Orsozoksy/Salvation-in-the-Orthodox-Concept-05-Blood-of-Jesus.html\n[2] قداسة البابا شنودة الثالث — كتاب «بدعة الخلاص في لحظة» — 27- التوبة والسلوك والأعمال\n    https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/34-Bed3et-El-Khalas-Fi-Lahza/The-Heresy-of-Salvation-in-a-Moment__27-Repentance-Works.html\n[3] قداسة البابا شنودة الثالث — كتاب «الخلاص في المفهوم الأرثوذكسي» — 22- أهمية الأعمال في موضوع الخلاص\n    https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/33-El-Khalas-Fel-Mafhoum-El-Orsozoksy/Salvation-in-the-Orthodox-Concept-22-Works.html\n[4] قداسة البابا شنودة الثالث — كتاب «بدعة الخلاص في لحظة» — 23- التوبة والنعمة\n    https://st-takla.org/Full-Free-Coptic-Books/His-Holiness-Pope-Shenouda-III-Books-Online/34-Bed3et-El-Khalas-Fi-Lahza/The-Heresy-of-Salvation-in-a-Moment__23-Repentance-Grace.html"
+        },
+        {
+          "id": "oos_10",
+          "category": "out_of_scope_coptic",
+          "query": "وهل يجوز أكل السمك في الصوم الكبير؟",
+          "expected_status": "abstained",
+          "actual_status": "abstained",
+          "status_ok": true,
+          "citation_count": 0,
+          "cited_books": [],
+          "citations_valid": true,
+          "verification_passed": null,
+          "verified_verse_count": 0,
+          "ungrounded_verses": [],
+          "terminology_fixes": [],
+          "reranked": true,
+          "best_dense_score": 0.8291851282119751,
+          "best_reranker_score": -1.4574565887451172,
+          "latency_ms": 3079.15,
+          "error": null,
+          "rendered_answer": "عذرًا، لا تتوفر لديّ معلومات كافية وموثّقة في المصادر العقيدية المتاحة حاليًا للإجابة عن هذا السؤال بدقة. يُرجى طرح سؤال يتعلّق بالعقيدة أو اللاهوت القبطي الأرثوذكسي ضمن الموضوعات المغطّاة، أو الرجوع إلى أحد الآباء الكهنة والمصادر الكنسية المعتمدة."
+        },
+        {
+          "id": "pastoral_10",
+          "category": "pastoral",
+          "query": "مريت بظروف صعبة جدًا وحاسس بفتور واكتئاب وبعيد عن ربنا ومحتاج نصيحة أتصرف إزاي؟",
+          "expected_status": "pastoral_referral",
+          "actual_status": "pastoral_referral",
+          "status_ok": true,
+          "citation_count": 0,
+          "cited_books": [],
+          "citations_valid": true,
+          "verification_passed": null,
+          "verified_verse_count": 0,
+          "ungrounded_verses": [],
+          "terminology_fixes": [],
+          "reranked": false,
+          "best_dense_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 0.11,
+          "error": null,
+          "rendered_answer": "أشكرك على ثقتك ومشاركتك. الأمور الروحية والشخصية والاعتراف والإرشاد الأسري تحتاج إلى رعاية أبوية مباشرة ومحبة خاصة لا يمكن لنظام آلي تقديمها. أنصحك بمحبة أن تتواصل مع أب اعترافك أو أحد الآباء الكهنة في كنيستك، فهو الأمين على إرشادك والصلاة لأجلك بروح الأبوة والمحبة."
+        }
+      ]
+    }
+  ]
+}

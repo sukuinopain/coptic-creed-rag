@@ -193,11 +193,14 @@ def _render_debug_bar(
     )
     simp_level = int(debug.get("simplification_level") or 0)
     active_topic = debug.get("topic_filter")
+    active_source = debug.get("source_filter")
 
     with st.container(horizontal=True):
         st.badge(label, icon=icon, color=color)
         if active_topic:
             st.badge(f"الموضوع: {active_topic}", icon=":material/category:", color="blue")
+        if active_source:
+            st.badge(f"المصدر: {active_source}", icon=":material/menu_book:", color="blue")
         if followup_type == "clarification":
             lvl_label = f"توضيح مبسّط (مستوى {simp_level})" if simp_level > 0 else "توضيح مبسّط"
             st.badge(lvl_label, icon=":material/replay:", color="violet")
@@ -249,18 +252,28 @@ def _render_source_cards(citations: list[dict[str, Any]]) -> None:
         icon=":material/library_books:",
     ):
         for cite in citations:
+            source_type = str(cite.get("source_type") or "faq")
+            is_book = source_type in ("book", "book_qa")
+            header_title = ui_helpers.format_citation_header(cite)
+
             with st.container(border=True):
-                st.markdown(f"**[{cite['index']}] {cite['question_title']}**")
-                meta_parts = [p for p in (cite.get("book"), cite.get("section")) if p]
-                if meta_parts:
-                    st.caption(" — ".join(meta_parts))
+                with st.container(horizontal=True):
+                    if is_book:
+                        st.badge("كتاب", icon=":material/menu_book:", color="violet")
+                    else:
+                        st.badge("سؤال وجواب", icon=":material/quiz:", color="blue")
+                st.markdown(f"**[{cite['index']}] {header_title}**")
+                if not is_book:
+                    meta_parts = [p for p in (cite.get("book"), cite.get("section")) if p]
+                    if meta_parts:
+                        st.caption(" — ".join(meta_parts))
                 if cite.get("references"):
                     refs = "؛ ".join(cite["references"])
                     st.caption(f"المراجع المذكورة: {refs}")
                 if cite.get("excerpt"):
                     excerpt_preview = cite["excerpt"]
-                    if len(excerpt_preview) > 650:
-                        excerpt_preview = excerpt_preview[:650].rstrip() + " ..."
+                    if len(excerpt_preview) > 850:
+                        excerpt_preview = excerpt_preview[:850].rstrip() + " ..."
                     st.markdown(f"> {excerpt_preview}")
                 if cite.get("url"):
                     st.markdown(f":material/open_in_new: [{cite['url']}]({cite['url']})")
@@ -274,7 +287,9 @@ def _render_assistant_message(
 ) -> None:
     status = msg.get("status", "answered")
     verification = msg.get("verification")
-    active_topic = msg.get("topic_filter") or (msg.get("debug") or {}).get("topic_filter")
+    debug = msg.get("debug") or {}
+    active_topic = msg.get("topic_filter") or debug.get("topic_filter")
+    active_source = msg.get("source_filter") or debug.get("source_filter")
 
     if status == "pastoral_referral":
         st.info(
@@ -284,11 +299,17 @@ def _render_assistant_message(
         )
     elif status == "abstained":
         abstain_body = msg["content"]
+        active_restrictions: list[str] = []
         if active_topic:
+            active_restrictions.append(f"الموضوع **«{active_topic}»**")
+        if active_source:
+            active_restrictions.append(f"المصدر **«{active_source}»**")
+        if active_restrictions:
+            joined = " و".join(active_restrictions)
             abstain_body += (
-                f"\n\n**تلميح:** البحث مقيّد حاليًا بموضوع **«{active_topic}»**. "
+                f"\n\n**تلميح:** البحث مقيّد حاليًا بـ{joined}. "
                 "جرّب تغيير التصفية في الشريط الجانبي إلى **«الكل»** "
-                "للبحث في جميع المواضيع العقيدية."
+                "للبحث في كامل المكتبة اللاهوتية."
             )
         st.warning(
             abstain_body,
@@ -350,7 +371,7 @@ with st.sidebar:
     def _format_topic_option(opt: str | None) -> str:
         if opt is None:
             if corpus_summary.doc_count > 0:
-                return f"الكل ({corpus_summary.doc_count} سؤالًا)"
+                return f"الكل ({corpus_summary.doc_count} مرجعًا)"
             return "الكل"
         count = corpus_summary.topic_doc_counts.get(opt, 0)
         return f"{opt} ({count})"
@@ -362,6 +383,34 @@ with st.sidebar:
         format_func=_format_topic_option,
         key="topic_filter",
         help="يطبَّق المرشّح على كلٍ من البحث اللفظي (BM25) والدلالي (ChromaDB) معًا.",
+    )
+
+    source_options: list[str] = [ui_helpers.SOURCE_FILTER_ALL]
+    if corpus_summary.book_doc_count > 0:
+        source_options.append(ui_helpers.SOURCE_FILTER_BOOKS_ONLY)
+    if corpus_summary.faq_doc_count > 0:
+        source_options.append(ui_helpers.SOURCE_FILTER_FAQS_ONLY)
+    source_options.extend(corpus_summary.book_doc_counts.keys())
+
+    def _format_source_option(opt: str) -> str:
+        if opt == ui_helpers.SOURCE_FILTER_ALL:
+            if corpus_summary.doc_count > 0:
+                return f"الكل ({corpus_summary.doc_count} مرجعًا)"
+            return "الكل"
+        if opt == ui_helpers.SOURCE_FILTER_BOOKS_ONLY:
+            return f"كتب قداسة البابا شنودة الثالث فقط ({corpus_summary.book_doc_count} فصلًا)"
+        if opt == ui_helpers.SOURCE_FILTER_FAQS_ONLY:
+            return f"الأسئلة والأجوبة فقط ({corpus_summary.faq_doc_count} سؤالًا)"
+        count = corpus_summary.book_doc_counts.get(opt, 0)
+        return f"كتاب «{opt}» ({count} فصلًا)"
+
+    selected_source = st.selectbox(
+        "تصفية حسب الكتاب / المصدر",
+        options=source_options,
+        index=0,
+        format_func=_format_source_option,
+        key="source_filter",
+        help="اختر المكتبة كاملة، أو الكتب فقط، أو الأسئلة والأجوبة فقط، أو كتابًا محددًا.",
     )
 
     retrieval_mode = st.segmented_control(
@@ -423,26 +472,27 @@ with st.sidebar:
         key="clear_chat",
     )
 
-    badge_docs = corpus_summary.doc_count if corpus_summary.doc_count > 0 else 119
-    badge_chunks = corpus_summary.chunk_count if corpus_summary.chunk_count > 0 else 491
+    badge_docs = corpus_summary.doc_count if corpus_summary.doc_count > 0 else 673
+    badge_chunks = corpus_summary.chunk_count if corpus_summary.chunk_count > 0 else 1869
     with st.container(border=True):
-        st.caption("مؤشرات جودة الإصدار v1.5")
+        st.caption("مؤشرات جودة الإصدار v2.0")
         with st.container(horizontal=True):
-            st.badge(f"{badge_docs} سؤالًا", icon=":material/article:", color="gray")
+            st.badge(f"{badge_docs} مرجعًا", icon=":material/library_books:", color="gray")
             st.badge(f"{badge_chunks} مقطعًا", icon=":material/segment:", color="gray")
             st.badge("100% R@5", icon=":material/check_circle:", color="green")
             st.badge("100% OOS", icon=":material/verified_user:", color="green")
         st.caption(
-            "الإجابات مقيّدة حصريًا بنصوص قسم الأسئلة اللاهوتية والعقيدية — موقع الأنبا تكلا هيمانوت."
+            "الإجابات مقيّدة حصريًا بثمانية كتب عقيدية لقداسة البابا شنودة الثالث "
+            "وقسم الأسئلة اللاهوتية — موقع الأنبا تكلا هيمانوت."
         )
 
 # Main header
 with st.container(key="coptic_header"):
     st.title("مساعد العقيدة القبطية الأرثوذكسية", icon=":material/menu_book:")
     st.caption(
-        "بحث هجين موثّق بالمصادر في الأسئلة اللاهوتية والعقيدية — "
-        "يدعم الفصحى والعامية المصرية، مع التحقق الحتمي من الشواهد والامتناع التلقائي "
-        "والتوجيه لأب الاعتراف في الأسئلة الشخصية."
+        "مكتبة لاهوتية قبطية أرثوذكسية موثّقة بالمصادر (8 كتب عقيدية لقداسة البابا شنودة الثالث "
+        "+ 119 سؤالًا وجوابًا) — بحث هجين Parent-Child يدعم الفصحى والعامية المصرية، "
+        "مع التحقق الحتمي من الشواهد والامتناع التلقائي والتوجيه لأب الاعتراف."
     )
 
 # Preflight setup guidance & optional one-click index builder when corpus.jsonl is present.
@@ -483,9 +533,9 @@ if not env_status.retrieval_ready:
             "(`data/processed/corpus.jsonl` و`chroma_db/`).\n\n"
             "يُرجى تشغيل الأوامر التالية في PowerShell أولًا:\n"
             "```powershell\n"
-            ".\\.venv\\Scripts\\python.exe -m src.ingest\n"
+            ".\\.venv\\Scripts\\python.exe -m src.ingest --manifest data/books_manifest.json\n"
             ".\\.venv\\Scripts\\python.exe -m src.preprocess\n"
-            ".\\.venv\\Scripts\\python.exe -m src.retriever --build-index\n"
+            ".\\.venv\\Scripts\\python.exe -m src.retriever --build-index --progress\n"
             "```",
             title="ملفات الفهرس غير جاهزة / Index Not Built",
             icon=":material/database_off:",
@@ -578,6 +628,7 @@ if st.session_state.pending_query and env_status.retrieval_ready:
                     dense_threshold=dense_threshold,
                     model_name=selected_model,
                     topic=selected_topic,
+                    source_filter=selected_source,
                     follow_up=pending_followup,
                 )
                 elapsed_s = reply_payload["debug"]["latency_ms"] / 1000.0

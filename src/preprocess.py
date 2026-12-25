@@ -10,6 +10,7 @@ on paragraph boundaries with light sentence overlap, and writes
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import statistics
@@ -20,6 +21,8 @@ from typing import Any, Iterable
 
 DEFAULT_INPUT_PATH = Path("data/raw/extracted.jsonl")
 DEFAULT_OUTPUT_PATH = Path("data/processed/corpus.jsonl")
+DEFAULT_PARENTS_PATH = Path("data/processed/parents.jsonl")
+CORPUS_SCHEMA_VERSION = "2.0"
 
 DEFAULT_MAX_WORDS = 350
 DEFAULT_SOFT_MAX_WORDS = 400
@@ -27,6 +30,14 @@ DEFAULT_OVERLAP_MIN_WORDS = 35
 DEFAULT_OVERLAP_MAX_WORDS = 50
 MIN_TAIL_CHUNK_WORDS = 30
 MAX_PART1_QUESTION_WORDS = 160
+
+# Parent-Child sizing defaults for long book chapters (source_type="book" / long book_qa).
+DEFAULT_CHILD_MAX_WORDS = 220
+DEFAULT_CHILD_SOFT_MAX_WORDS = 260
+DEFAULT_CHILD_OVERLAP_MIN_WORDS = 25
+DEFAULT_CHILD_OVERLAP_MAX_WORDS = 40
+DEFAULT_PARENT_MAX_WORDS = 520
+DEFAULT_PARENT_SOFT_MAX_WORDS = 600
 
 TOPIC_TRINITY = "الثالوث واللاهوت"
 TOPIC_INCARNATION = "التجسد ولاهوت المسيح"
@@ -332,8 +343,28 @@ SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!؟])\s+(?=[^\s])")
 
 
 @dataclass
+class ParentPassage:
+    """Rich deduplicated parent passage stored in ``data/processed/parents.jsonl``."""
+
+    parent_id: str
+    doc_id: str
+    parent_index: int
+    total_parents: int
+    source_type: str
+    book_id: str
+    book_title: str
+    chapter_title: str
+    author: str | None
+    topic: str
+    url: str
+    references: list[str]
+    word_count: int
+    text_display: str
+
+
+@dataclass
 class CorpusChunk:
-    """Single preprocessed chunk written to ``data/processed/corpus.jsonl``."""
+    """Single preprocessed searchable child chunk written to ``data/processed/corpus.jsonl``."""
 
     chunk_id: str
     doc_id: str
@@ -350,6 +381,12 @@ class CorpusChunk:
     word_count: int
     text_display: str
     text_search: str
+    parent_id: str = ""
+    source_type: str = "faq"
+    book_id: str = "st_takla_faq_theology"
+    book_title: str = ""
+    chapter_title: str = ""
+    content_hash: str = ""
 
 
 def configure_stdio_utf8() -> None:
@@ -578,97 +615,54 @@ def _build_part1_header(
     return title or question_text
 
 
-def chunk_record(
-    record: dict[str, Any],
-    max_words: int = DEFAULT_MAX_WORDS,
-    soft_max_words: int = DEFAULT_SOFT_MAX_WORDS,
-    overlap_min_words: int = DEFAULT_OVERLAP_MIN_WORDS,
-    overlap_max_words: int = DEFAULT_OVERLAP_MAX_WORDS,
-) -> list[CorpusChunk]:
-    """Clean and chunk one raw extracted Q&A record into ``CorpusChunk`` objects."""
-    doc_id = str(record["doc_id"])
-    url = str(record["url"])
-    book = clean_display_text(str(record.get("book") or ""))
-    section = clean_display_text(str(record.get("section") or ""))
-    author = record.get("author")
-    author_clean = clean_display_text(str(author)) if author else None
-    question_number = record.get("question_number")
-
-    title = clean_display_text(str(record.get("question_title") or "")).replace("\n", " ")
-    question_text = clean_display_text(str(record.get("question_text") or ""))
-    answer_text = clean_display_text(str(record.get("answer_text") or ""))
-    raw_topic = record.get("topic")
-    topic = (
-        str(raw_topic).strip()
-        if raw_topic and str(raw_topic).strip() in VALID_TOPICS
-        else classify_topic(title, question_text, answer_text)
-    )
-
-    raw_refs = record.get("references") or []
-    references = [
-        clean_display_text(str(ref)).replace("\n", " ")
-        for ref in raw_refs
-        if str(ref).strip()
-    ]
-
-    full_part1_header = _build_part1_header(title, question_text)
-    single_display = (
-        f"{full_part1_header}\n\n{answer_text}".strip() if answer_text else full_part1_header
-    )
-
-    if count_words(single_display) <= max_words:
-        return [
-            CorpusChunk(
-                chunk_id=f"{doc_id}__chunk_01",
-                doc_id=doc_id,
-                chunk_index=1,
-                total_chunks=1,
-                url=url,
-                book=book,
-                section=section,
-                topic=topic,
-                author=author_clean,
-                question_number=question_number,
-                question_title=title,
-                references=references,
-                word_count=count_words(single_display),
-                text_display=single_display,
-                text_search=normalize_arabic_search(single_display),
-            )
+def compute_chunk_content_hash(
+    *,
+    text_display: str,
+    topic: str,
+    author: str | None,
+    book_title: str,
+    chapter_title: str,
+    source_type: str,
+    parent_id: str,
+    schema_version: str = CORPUS_SCHEMA_VERSION,
+) -> str:
+    """Compute a stable SHA-256 content hash for incremental ChromaDB indexing."""
+    payload = "|".join(
+        [
+            schema_version,
+            source_type,
+            parent_id,
+            topic,
+            author or "",
+            book_title,
+            chapter_title,
+            text_display,
         ]
-
-    # For multi-chunk documents with very long emailed questions (>160 words),
-    # trim the Part-1 question header so chunk_01 still fits cleanly inside dense
-    # encoder token limits while keeping the start of the answer intact.
-    part1_header = _build_part1_header(
-        title,
-        question_text,
-        max_question_words=MAX_PART1_QUESTION_WORDS,
     )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
-    # Expand paragraphs, splitting only individual paragraphs exceeding soft_max_words (400).
-    raw_paragraphs = [p.strip() for p in answer_text.split("\n\n") if p.strip()]
-    units: list[str] = []
-    for para in raw_paragraphs:
-        units.extend(
-            split_oversized_paragraph(
-                para,
-                max_words=max_words,
-                soft_max_words=soft_max_words,
-            )
-        )
 
-    # Pack paragraph units into chunks while reserving room for headers and overlap.
-    grouped_bodies: list[list[str]] = []
+def _pack_units_into_groups(
+    units: list[str],
+    *,
+    first_header_words: int,
+    repeat_header_words: int,
+    max_words: int,
+    soft_max_words: int,
+    overlap_max_words: int,
+    min_limit: int = 100,
+) -> list[list[str]]:
+    """Pack paragraph units into groups honoring header + overlap word budgets."""
+    grouped: list[list[str]] = []
     current_group: list[str] = []
     current_words = 0
 
     for unit in units:
         unit_words = count_words(unit)
-        is_first_chunk = len(grouped_bodies) == 0
-        header_words = count_words(part1_header if is_first_chunk else title)
-        overlap_budget = 0 if is_first_chunk else overlap_max_words
-        effective_limit = max(max_words - header_words - overlap_budget, 120)
+        is_first = len(grouped) == 0
+        header_words = first_header_words if is_first else repeat_header_words
+        overlap_budget = 0 if is_first else overlap_max_words
+        effective_limit = max(max_words - header_words - overlap_budget, min_limit)
 
         if not current_group:
             current_group = [unit]
@@ -680,23 +674,357 @@ def chunk_record(
             current_group.append(unit)
             current_words += unit_words
         else:
-            grouped_bodies.append(current_group)
+            grouped.append(current_group)
             current_group = [unit]
             current_words = unit_words
 
     if current_group:
-        # Avoid tiny trailing orphan chunks (e.g., a 7-word closing attribution)
-        # when merging into the previous chunk stays within soft_max_words.
         if (
-            grouped_bodies
+            grouped
             and current_words < MIN_TAIL_CHUNK_WORDS
-            and sum(count_words(p) for p in grouped_bodies[-1]) + current_words
-            + count_words(title) + overlap_max_words
+            and sum(count_words(p) for p in grouped[-1])
+            + current_words
+            + repeat_header_words
+            + overlap_max_words
             <= soft_max_words
         ):
-            grouped_bodies[-1].extend(current_group)
+            grouped[-1].extend(current_group)
         else:
-            grouped_bodies.append(current_group)
+            grouped.append(current_group)
+
+    return grouped
+
+
+def _build_book_parent_child_chunks(
+    *,
+    doc_id: str,
+    url: str,
+    book: str,
+    book_id: str,
+    book_title: str,
+    chapter_title: str,
+    section: str,
+    topic: str,
+    author_clean: str | None,
+    question_number: int | None,
+    title: str,
+    question_text: str,
+    answer_text: str,
+    references: list[str],
+    source_type: str,
+    child_max_words: int = DEFAULT_CHILD_MAX_WORDS,
+    child_soft_max_words: int = DEFAULT_CHILD_SOFT_MAX_WORDS,
+    parent_max_words: int = DEFAULT_PARENT_MAX_WORDS,
+    parent_soft_max_words: int = DEFAULT_PARENT_SOFT_MAX_WORDS,
+) -> tuple[list[CorpusChunk], list[ParentPassage]]:
+    """Build focused child chunks (~180-240w) linked to rich parent passages (~450-600w)."""
+    header = (
+        f"{book_title} — {chapter_title}"
+        if book_title and chapter_title and book_title != chapter_title
+        else (chapter_title or title or book_title)
+    )
+    if source_type == "book_qa" and question_text and question_text != title:
+        first_header = _build_part1_header(
+            header,
+            question_text,
+            max_question_words=MAX_PART1_QUESTION_WORDS,
+        )
+    else:
+        first_header = header
+
+    raw_paragraphs = [p.strip() for p in answer_text.split("\n\n") if p.strip()]
+    if not raw_paragraphs:
+        raw_paragraphs = [answer_text.strip()] if answer_text.strip() else []
+
+    # 1. Split only oversized paragraphs exceeding parent_soft_max_words (600w) into parent units.
+    parent_units: list[str] = []
+    for para in raw_paragraphs:
+        parent_units.extend(
+            split_oversized_paragraph(
+                para,
+                max_words=parent_max_words,
+                soft_max_words=parent_soft_max_words,
+            )
+        )
+
+    parent_groups = _pack_units_into_groups(
+        parent_units,
+        first_header_words=count_words(first_header),
+        repeat_header_words=count_words(header),
+        max_words=parent_max_words,
+        soft_max_words=parent_soft_max_words,
+        overlap_max_words=DEFAULT_OVERLAP_MAX_WORDS,
+        min_limit=180,
+    )
+    if not parent_groups:
+        parent_groups = [[""]]
+
+    parents: list[ParentPassage] = []
+    raw_child_specs: list[tuple[str, str]] = []  # (parent_id, child_display_text)
+    total_parents = len(parent_groups)
+
+    for p_idx, p_paras in enumerate(parent_groups, start=1):
+        parent_id = f"{doc_id}__parent_{p_idx:02d}"
+        p_body = "\n\n".join(p for p in p_paras if p)
+        p_header = first_header if p_idx == 1 else header
+
+        if p_idx == 1:
+            parent_display = f"{p_header}\n\n{p_body}".strip() if p_body else p_header
+        else:
+            p_overlap = extract_trailing_overlap(
+                parent_groups[p_idx - 2],
+                min_words=DEFAULT_OVERLAP_MIN_WORDS,
+                max_words=DEFAULT_OVERLAP_MAX_WORDS,
+            )
+            parent_display = "\n\n".join(p for p in (p_header, p_overlap, p_body) if p).strip()
+
+        parents.append(
+            ParentPassage(
+                parent_id=parent_id,
+                doc_id=doc_id,
+                parent_index=p_idx,
+                total_parents=total_parents,
+                source_type=source_type,
+                book_id=book_id,
+                book_title=book_title,
+                chapter_title=chapter_title,
+                author=author_clean,
+                topic=topic,
+                url=url,
+                references=references,
+                word_count=count_words(parent_display),
+                text_display=parent_display,
+            )
+        )
+
+        # 2. Split this parent's paragraphs into focused child chunks (~180-240 words).
+        child_units: list[str] = []
+        for para in p_paras:
+            if not para:
+                continue
+            child_units.extend(
+                split_oversized_paragraph(
+                    para,
+                    max_words=child_max_words,
+                    soft_max_words=child_soft_max_words,
+                )
+            )
+        child_groups = _pack_units_into_groups(
+            child_units,
+            first_header_words=count_words(p_header),
+            repeat_header_words=count_words(header),
+            max_words=child_max_words,
+            soft_max_words=child_soft_max_words,
+            overlap_max_words=DEFAULT_CHILD_OVERLAP_MAX_WORDS,
+            min_limit=90,
+        )
+        if not child_groups:
+            raw_child_specs.append((parent_id, parent_display))
+            continue
+
+        for c_offset, c_paras in enumerate(child_groups):
+            c_body = "\n\n".join(c_paras)
+            c_header = p_header if (p_idx == 1 and c_offset == 0) else header
+            if c_offset == 0:
+                c_display = f"{c_header}\n\n{c_body}".strip()
+            else:
+                c_overlap = extract_trailing_overlap(
+                    child_groups[c_offset - 1],
+                    min_words=DEFAULT_CHILD_OVERLAP_MIN_WORDS,
+                    max_words=DEFAULT_CHILD_OVERLAP_MAX_WORDS,
+                )
+                c_display = "\n\n".join(p for p in (c_header, c_overlap, c_body) if p).strip()
+            raw_child_specs.append((parent_id, c_display))
+
+    total_chunks = len(raw_child_specs)
+    chunks: list[CorpusChunk] = []
+    for c_idx, (parent_id, c_display) in enumerate(raw_child_specs, start=1):
+        chunk_id = f"{doc_id}__chunk_{c_idx:02d}"
+        chunks.append(
+            CorpusChunk(
+                chunk_id=chunk_id,
+                doc_id=doc_id,
+                chunk_index=c_idx,
+                total_chunks=total_chunks,
+                url=url,
+                book=book,
+                section=section,
+                topic=topic,
+                author=author_clean,
+                question_number=question_number,
+                question_title=title,
+                references=references,
+                word_count=count_words(c_display),
+                text_display=c_display,
+                text_search=normalize_arabic_search(c_display),
+                parent_id=parent_id,
+                source_type=source_type,
+                book_id=book_id,
+                book_title=book_title,
+                chapter_title=chapter_title,
+                content_hash=compute_chunk_content_hash(
+                    text_display=c_display,
+                    topic=topic,
+                    author=author_clean,
+                    book_title=book_title,
+                    chapter_title=chapter_title,
+                    source_type=source_type,
+                    parent_id=parent_id,
+                ),
+            )
+        )
+
+    return chunks, parents
+
+
+def chunk_record_with_parents(
+    record: dict[str, Any],
+    max_words: int = DEFAULT_MAX_WORDS,
+    soft_max_words: int = DEFAULT_SOFT_MAX_WORDS,
+    overlap_min_words: int = DEFAULT_OVERLAP_MIN_WORDS,
+    overlap_max_words: int = DEFAULT_OVERLAP_MAX_WORDS,
+    child_max_words: int = DEFAULT_CHILD_MAX_WORDS,
+    child_soft_max_words: int = DEFAULT_CHILD_SOFT_MAX_WORDS,
+    parent_max_words: int = DEFAULT_PARENT_MAX_WORDS,
+    parent_soft_max_words: int = DEFAULT_PARENT_SOFT_MAX_WORDS,
+) -> tuple[list[CorpusChunk], list[ParentPassage]]:
+    """Clean and chunk one raw FAQ or book record into ``(child_chunks, parent_passages)``."""
+    doc_id = str(record["doc_id"])
+    url = str(record["url"])
+    book = clean_display_text(str(record.get("book") or ""))
+    section = clean_display_text(str(record.get("section") or ""))
+    author = record.get("author")
+    author_clean = clean_display_text(str(author)) if author else None
+    question_number = record.get("question_number")
+
+    source_type = str(record.get("source_type") or "faq").strip()
+    book_id = str(record.get("book_id") or "st_takla_faq_theology").strip()
+    book_title = clean_display_text(str(record.get("book_title") or book)).replace("\n", " ")
+
+    title = clean_display_text(str(record.get("question_title") or "")).replace("\n", " ")
+    chapter_title = clean_display_text(
+        str(record.get("chapter_title") or title)
+    ).replace("\n", " ")
+    question_text = clean_display_text(str(record.get("question_text") or ""))
+    answer_text = clean_display_text(str(record.get("answer_text") or ""))
+
+    raw_topic = record.get("topic")
+    if raw_topic and str(raw_topic).strip() in VALID_TOPICS:
+        topic = str(raw_topic).strip()
+    else:
+        topic = classify_topic(title, question_text, answer_text)
+        default_topic = str(record.get("default_topic") or "").strip()
+        if topic == TOPIC_GENERAL and default_topic in VALID_TOPICS:
+            topic = default_topic
+
+    raw_refs = record.get("references") or []
+    references = [
+        clean_display_text(str(ref)).replace("\n", " ")
+        for ref in raw_refs
+        if str(ref).strip()
+    ]
+
+    # Route long book chapters (and long book_qa entries exceeding parent_max_words)
+    # through Parent-Child chunking; keep FAQs and short Q&As 100% backwards-compatible.
+    use_parent_child = source_type == "book" or (
+        source_type == "book_qa" and count_words(answer_text) > parent_max_words
+    )
+    if use_parent_child:
+        return _build_book_parent_child_chunks(
+            doc_id=doc_id,
+            url=url,
+            book=book,
+            book_id=book_id,
+            book_title=book_title,
+            chapter_title=chapter_title,
+            section=section,
+            topic=topic,
+            author_clean=author_clean,
+            question_number=question_number,
+            title=title,
+            question_text=question_text,
+            answer_text=answer_text,
+            references=references,
+            source_type=source_type,
+            child_max_words=child_max_words,
+            child_soft_max_words=child_soft_max_words,
+            parent_max_words=parent_max_words,
+            parent_soft_max_words=parent_soft_max_words,
+        )
+
+    full_part1_header = _build_part1_header(title, question_text)
+    single_display = (
+        f"{full_part1_header}\n\n{answer_text}".strip() if answer_text else full_part1_header
+    )
+
+    if count_words(single_display) <= max_words:
+        chunk_id = f"{doc_id}__chunk_01"
+        return (
+            [
+                CorpusChunk(
+                    chunk_id=chunk_id,
+                    doc_id=doc_id,
+                    chunk_index=1,
+                    total_chunks=1,
+                    url=url,
+                    book=book,
+                    section=section,
+                    topic=topic,
+                    author=author_clean,
+                    question_number=question_number,
+                    question_title=title,
+                    references=references,
+                    word_count=count_words(single_display),
+                    text_display=single_display,
+                    text_search=normalize_arabic_search(single_display),
+                    parent_id=chunk_id,
+                    source_type=source_type,
+                    book_id=book_id,
+                    book_title=book_title,
+                    chapter_title=chapter_title,
+                    content_hash=compute_chunk_content_hash(
+                        text_display=single_display,
+                        topic=topic,
+                        author=author_clean,
+                        book_title=book_title,
+                        chapter_title=chapter_title,
+                        source_type=source_type,
+                        parent_id=chunk_id,
+                    ),
+                )
+            ],
+            [],
+        )
+
+    # For multi-chunk documents with very long emailed questions (>160 words),
+    # trim the Part-1 question header so chunk_01 still fits cleanly inside dense
+    # encoder token limits while keeping the start of the answer intact.
+    part1_header = _build_part1_header(
+        title,
+        question_text,
+        max_question_words=MAX_PART1_QUESTION_WORDS,
+    )
+
+    raw_paragraphs = [p.strip() for p in answer_text.split("\n\n") if p.strip()]
+    units: list[str] = []
+    for para in raw_paragraphs:
+        units.extend(
+            split_oversized_paragraph(
+                para,
+                max_words=max_words,
+                soft_max_words=soft_max_words,
+            )
+        )
+
+    grouped_bodies = _pack_units_into_groups(
+        units,
+        first_header_words=count_words(part1_header),
+        repeat_header_words=count_words(title),
+        max_words=max_words,
+        soft_max_words=soft_max_words,
+        overlap_max_words=overlap_max_words,
+        min_limit=120,
+    )
 
     total_chunks = len(grouped_bodies)
     chunks: list[CorpusChunk] = []
@@ -716,9 +1044,10 @@ def chunk_record(
             parts = [p for p in (title, overlap, body_text) if p]
             display = "\n\n".join(parts).strip()
 
+        chunk_id = f"{doc_id}__chunk_{chunk_index:02d}"
         chunks.append(
             CorpusChunk(
-                chunk_id=f"{doc_id}__chunk_{chunk_index:02d}",
+                chunk_id=chunk_id,
                 doc_id=doc_id,
                 chunk_index=chunk_index,
                 total_chunks=total_chunks,
@@ -733,9 +1062,41 @@ def chunk_record(
                 word_count=count_words(display),
                 text_display=display,
                 text_search=normalize_arabic_search(display),
+                parent_id=chunk_id,
+                source_type=source_type,
+                book_id=book_id,
+                book_title=book_title,
+                chapter_title=chapter_title,
+                content_hash=compute_chunk_content_hash(
+                    text_display=display,
+                    topic=topic,
+                    author=author_clean,
+                    book_title=book_title,
+                    chapter_title=chapter_title,
+                    source_type=source_type,
+                    parent_id=chunk_id,
+                ),
             )
         )
 
+    return chunks, []
+
+
+def chunk_record(
+    record: dict[str, Any],
+    max_words: int = DEFAULT_MAX_WORDS,
+    soft_max_words: int = DEFAULT_SOFT_MAX_WORDS,
+    overlap_min_words: int = DEFAULT_OVERLAP_MIN_WORDS,
+    overlap_max_words: int = DEFAULT_OVERLAP_MAX_WORDS,
+) -> list[CorpusChunk]:
+    """Clean and chunk one raw extracted record into ``CorpusChunk`` objects."""
+    chunks, _ = chunk_record_with_parents(
+        record,
+        max_words=max_words,
+        soft_max_words=soft_max_words,
+        overlap_min_words=overlap_min_words,
+        overlap_max_words=overlap_max_words,
+    )
     return chunks
 
 
@@ -763,28 +1124,48 @@ def write_corpus_jsonl(chunks: Iterable[CorpusChunk], output_path: Path) -> int:
     return count
 
 
+def write_parents_jsonl(parents: Iterable[ParentPassage], output_path: Path) -> int:
+    """Write deduplicated parent passages as UTF-8 JSONL (``ensure_ascii=False``)."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with output_path.open("w", encoding="utf-8", newline="\n") as fh:
+        for parent in parents:
+            fh.write(json.dumps(asdict(parent), ensure_ascii=False) + "\n")
+            count += 1
+    return count
+
+
 def preprocess_corpus(
     input_path: Path = DEFAULT_INPUT_PATH,
     output_path: Path = DEFAULT_OUTPUT_PATH,
+    parents_output_path: Path | None = None,
     max_words: int = DEFAULT_MAX_WORDS,
     soft_max_words: int = DEFAULT_SOFT_MAX_WORDS,
     overlap_min_words: int = DEFAULT_OVERLAP_MIN_WORDS,
     overlap_max_words: int = DEFAULT_OVERLAP_MAX_WORDS,
 ) -> list[CorpusChunk]:
-    """Run full preprocessing from ``extracted.jsonl`` to ``corpus.jsonl``."""
+    """Run full preprocessing from ``extracted.jsonl`` to ``corpus.jsonl`` + ``parents.jsonl``."""
     records = load_extracted_records(input_path)
     all_chunks: list[CorpusChunk] = []
+    all_parents: list[ParentPassage] = []
     for record in records:
-        all_chunks.extend(
-            chunk_record(
-                record,
-                max_words=max_words,
-                soft_max_words=soft_max_words,
-                overlap_min_words=overlap_min_words,
-                overlap_max_words=overlap_max_words,
-            )
+        chunks, parents = chunk_record_with_parents(
+            record,
+            max_words=max_words,
+            soft_max_words=soft_max_words,
+            overlap_min_words=overlap_min_words,
+            overlap_max_words=overlap_max_words,
         )
+        all_chunks.extend(chunks)
+        all_parents.extend(parents)
+
     write_corpus_jsonl(all_chunks, output_path)
+    resolved_parents_path = (
+        parents_output_path
+        if parents_output_path is not None
+        else output_path.parent / DEFAULT_PARENTS_PATH.name
+    )
+    write_parents_jsonl(all_parents, resolved_parents_path)
     return all_chunks
 
 
@@ -805,7 +1186,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT_PATH,
-        help="Output preprocessed JSONL (default: data/processed/corpus.jsonl).",
+        help="Output preprocessed child chunks JSONL (default: data/processed/corpus.jsonl).",
+    )
+    parser.add_argument(
+        "--parents-output",
+        type=Path,
+        default=None,
+        help="Output parent passages JSONL (default: <output_dir>/parents.jsonl).",
     )
     parser.add_argument(
         "--max-words",
@@ -843,6 +1230,7 @@ def main(argv: list[str] | None = None) -> int:
         chunks = preprocess_corpus(
             input_path=args.input,
             output_path=args.output,
+            parents_output_path=args.parents_output,
             max_words=args.max_words,
             soft_max_words=args.soft_max_words,
             overlap_min_words=args.overlap_min_words,

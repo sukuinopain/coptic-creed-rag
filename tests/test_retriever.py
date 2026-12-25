@@ -22,6 +22,8 @@ from src.retriever import (
     DEFAULT_RERANKER_CONFIDENCE_THRESHOLD,
     E5Embedder,
     HybridRetriever,
+    apply_diversity_and_parent_dedup,
+    build_chroma_where,
     reciprocal_rank_fusion,
 )
 
@@ -377,3 +379,372 @@ def test_topic_filter_applies_consistently_to_bm25_dense_and_hybrid(tmp_path: Pa
     assert empty_topic.chunks == []
     assert empty_topic.is_confident is False
     assert empty_topic.topic_filter == "موضوع غير موجود"
+
+
+def test_chroma_where_builder_handles_0_1_and_multi_filters() -> None:
+    assert build_chroma_where({}) is None
+    # Single filter MUST be flat dict (ChromaDB rejects 1-element $and).
+    assert build_chroma_where({"topic": "الثالوث واللاهوت"}) == {"topic": "الثالوث واللاهوت"}
+    multi = build_chroma_where(
+        {
+            "topic": "التجسد ولاهوت المسيح",
+            "author": "قداسة البابا شنودة الثالث",
+        }
+    )
+    assert multi == {
+        "$and": [
+            {"topic": "التجسد ولاهوت المسيح"},
+            {"author": "قداسة البابا شنودة الثالث"},
+        ]
+    }
+
+
+def test_parent_expansion_diversity_cap_multi_filters_and_incremental_sync(
+    tmp_path: Path,
+) -> None:
+    corpus_path = tmp_path / "corpus.jsonl"
+    parents_path = tmp_path / "parents.jsonl"
+    chroma_dir = tmp_path / "chroma_db"
+
+    parent_1_text = (
+        "النص الأب الكامل الأول حول طبيعة المسيح والتجسد واللاهوت والناسوت "
+        "مع شاهد كتابي موسع في الأب فقط (عب 7: 26)."
+    )
+    parent_2_text = "النص الأب الكامل الثاني حول التجسد واللاهوت والناسوت في فصل آخر."
+
+    parents_records = [
+        {
+            "parent_id": "book_ch1__parent_01",
+            "doc_id": "book_ch1",
+            "text_display": parent_1_text,
+        },
+        {
+            "parent_id": "book_ch1__parent_02",
+            "doc_id": "book_ch1",
+            "text_display": parent_2_text,
+        },
+    ]
+    parents_path.write_text(
+        "\n".join(json.dumps(p, ensure_ascii=False) for p in parents_records) + "\n",
+        encoding="utf-8",
+    )
+
+    # 4 children from book_ch1 (2 share parent_01, 1 parent_02, 1 parent_03)
+    # + 1 FAQ doc on same topic (different author/source_type)
+    # + 2 other-topic docs so BM25 IDF is realistic.
+    rows = [
+        {
+            "chunk_id": "book_ch1__chunk_01",
+            "doc_id": "book_ch1",
+            "parent_id": "book_ch1__parent_01",
+            "chunk_index": 1,
+            "total_chunks": 4,
+            "url": "https://st-takla.org/book_ch1.html",
+            "book": "طبيعة المسيح",
+            "book_id": "nature",
+            "book_title": "طبيعة المسيح",
+            "chapter_title": "الفصل الأول",
+            "section": "طبيعة المسيح",
+            "topic": TOPIC_INCARNATION,
+            "author": "قداسة البابا شنودة الثالث",
+            "source_type": "book",
+            "question_number": 1,
+            "question_title": "الفصل الأول",
+            "references": [],
+            "word_count": 10,
+            "text_display": "التجسد واللاهوت والناسوت والصليب في المقطع الأول.",
+            "text_search": normalize_arabic_search(
+                "التجسد واللاهوت والناسوت والصليب في المقطع الأول"
+            ),
+            "content_hash": "hash_c1",
+        },
+        {
+            "chunk_id": "book_ch1__chunk_02",
+            "doc_id": "book_ch1",
+            "parent_id": "book_ch1__parent_01",
+            "chunk_index": 2,
+            "total_chunks": 4,
+            "url": "https://st-takla.org/book_ch1.html",
+            "book": "طبيعة المسيح",
+            "book_id": "nature",
+            "book_title": "طبيعة المسيح",
+            "chapter_title": "الفصل الأول",
+            "section": "طبيعة المسيح",
+            "topic": TOPIC_INCARNATION,
+            "author": "قداسة البابا شنودة الثالث",
+            "source_type": "book",
+            "question_number": 1,
+            "question_title": "الفصل الأول",
+            "references": [],
+            "word_count": 10,
+            "text_display": "التجسد واللاهوت في المقطع الثاني من نفس الأب.",
+            "text_search": normalize_arabic_search("التجسد واللاهوت في المقطع الثاني من نفس الأب"),
+            "content_hash": "hash_c2",
+        },
+        {
+            "chunk_id": "book_ch1__chunk_03",
+            "doc_id": "book_ch1",
+            "parent_id": "book_ch1__parent_02",
+            "chunk_index": 3,
+            "total_chunks": 4,
+            "url": "https://st-takla.org/book_ch1.html",
+            "book": "طبيعة المسيح",
+            "book_id": "nature",
+            "book_title": "طبيعة المسيح",
+            "chapter_title": "الفصل الأول",
+            "section": "طبيعة المسيح",
+            "topic": TOPIC_INCARNATION,
+            "author": "قداسة البابا شنودة الثالث",
+            "source_type": "book",
+            "question_number": 1,
+            "question_title": "الفصل الأول",
+            "references": [],
+            "word_count": 10,
+            "text_display": "التجسد واللاهوت والناسوت في الأب الثاني.",
+            "text_search": normalize_arabic_search("التجسد واللاهوت والناسوت في الأب الثاني"),
+            "content_hash": "hash_c3",
+        },
+        {
+            "chunk_id": "book_ch1__chunk_04",
+            "doc_id": "book_ch1",
+            "parent_id": "book_ch1__parent_03",
+            "chunk_index": 4,
+            "total_chunks": 4,
+            "url": "https://st-takla.org/book_ch1.html",
+            "book": "طبيعة المسيح",
+            "book_id": "nature",
+            "book_title": "طبيعة المسيح",
+            "chapter_title": "الفصل الأول",
+            "section": "طبيعة المسيح",
+            "topic": TOPIC_INCARNATION,
+            "author": "قداسة البابا شنودة الثالث",
+            "source_type": "book",
+            "question_number": 1,
+            "question_title": "الفصل الأول",
+            "references": [],
+            "word_count": 10,
+            "text_display": "التجسد واللاهوت والناسوت في الأب الثالث.",
+            "text_search": normalize_arabic_search("التجسد واللاهوت والناسوت في الأب الثالث"),
+            "content_hash": "hash_c4",
+        },
+        {
+            "chunk_id": "faq_inc__chunk_01",
+            "doc_id": "faq_inc",
+            "parent_id": "faq_inc__chunk_01",
+            "chunk_index": 1,
+            "total_chunks": 1,
+            "url": "https://st-takla.org/faq_inc.html",
+            "book": "سنوات مع إيميلات الناس!",
+            "book_id": "st_takla_faq_theology",
+            "book_title": "سنوات مع إيميلات الناس!",
+            "chapter_title": "سؤال التجسد",
+            "section": "عقيدة",
+            "topic": TOPIC_INCARNATION,
+            "author": "موقع الأنبا تكلاهيمانوت",
+            "source_type": "faq",
+            "question_number": 16,
+            "question_title": "سؤال التجسد",
+            "references": [],
+            "word_count": 10,
+            "text_display": "التجسد واللاهوت والناسوت والصليب في سؤال الموقع.",
+            "text_search": normalize_arabic_search(
+                "التجسد واللاهوت والناسوت والصليب في سؤال الموقع"
+            ),
+            "content_hash": "hash_f1",
+        },
+        {
+            "chunk_id": "faq_bap__chunk_01",
+            "doc_id": "faq_bap",
+            "parent_id": "faq_bap__chunk_01",
+            "chunk_index": 1,
+            "total_chunks": 1,
+            "url": "https://st-takla.org/faq_bap.html",
+            "book": "سنوات مع إيميلات الناس!",
+            "book_id": "st_takla_faq_theology",
+            "book_title": "سنوات مع إيميلات الناس!",
+            "chapter_title": "سر المعمودية",
+            "section": "عقيدة",
+            "topic": TOPIC_SACRAMENTS,
+            "author": "موقع الأنبا تكلاهيمانوت",
+            "source_type": "faq",
+            "question_number": 22,
+            "question_title": "سر المعمودية",
+            "references": [],
+            "word_count": 8,
+            "text_display": "سر المعمودية بالماء والروح القدس لدخول الملكوت.",
+            "text_search": normalize_arabic_search(
+                "سر المعمودية بالماء والروح القدس لدخول الملكوت"
+            ),
+            "content_hash": "hash_b1",
+        },
+        {
+            "chunk_id": "faq_ico__chunk_01",
+            "doc_id": "faq_ico",
+            "parent_id": "faq_ico__chunk_01",
+            "chunk_index": 1,
+            "total_chunks": 1,
+            "url": "https://st-takla.org/faq_ico.html",
+            "book": "سنوات مع إيميلات الناس!",
+            "book_id": "st_takla_faq_theology",
+            "book_title": "سنوات مع إيميلات الناس!",
+            "chapter_title": "إكرام الصور",
+            "section": "عقيدة",
+            "topic": TOPIC_TRADITION,
+            "author": "موقع الأنبا تكلاهيمانوت",
+            "source_type": "faq",
+            "question_number": 11,
+            "question_title": "إكرام الصور",
+            "references": [],
+            "word_count": 8,
+            "text_display": "إكرام الصور والأيقونات والشفاعة التوسلية للقديسين.",
+            "text_search": normalize_arabic_search(
+                "إكرام الصور والأيقونات والشفاعة التوسلية للقديسين"
+            ),
+            "content_hash": "hash_i1",
+        },
+    ]
+    corpus_path.write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+        encoding="utf-8",
+    )
+
+    embedder = FakeEmbedder()
+    retriever = HybridRetriever(
+        corpus_path=corpus_path,
+        chroma_dir=chroma_dir,
+        dense_confidence_threshold=0.5,
+        max_chunks_per_doc=2,
+        embedder=embedder,
+    )
+
+    # 1. Incremental sync run #1: embeds all 7 chunks.
+    stats1 = retriever.sync_index()
+    assert stats1.added == 7
+    assert stats1.updated == 0
+    assert stats1.unchanged == 0
+    assert stats1.deleted == 0
+    assert len(embedder.passage_calls) == 1
+
+    # 2. Incremental sync run #2 (no edits): 0 new embeddings computed!
+    stats2 = retriever.sync_index()
+    assert stats2.added == 0
+    assert stats2.updated == 0
+    assert stats2.unchanged == 7
+    assert stats2.deleted == 0
+    assert len(embedder.passage_calls) == 1  # Still 1 call total!
+
+    # 3. Diversity cap (max 2 per doc) + parent_id dedup + parent_text expansion.
+    res = retriever.search("التجسد واللاهوت والناسوت والصليب", mode="hybrid", top_k=5)
+    doc_counts: dict[str, int] = {}
+    parent_ids_seen: list[str] = []
+    for ch in res.chunks:
+        doc_counts[ch.doc_id] = doc_counts.get(ch.doc_id, 0) + 1
+        parent_ids_seen.append(ch.parent_id)
+    assert doc_counts.get("book_ch1", 0) <= 2
+    assert len(parent_ids_seen) == len(set(parent_ids_seen))
+    assert "faq_inc" in doc_counts
+    # Verify parent_text expanded from parents.jsonl (contains verse only in parent).
+    p1_hits = [c for c in res.chunks if c.parent_id == "book_ch1__parent_01"]
+    assert p1_hits and "(عب 7: 26)" in p1_hits[0].parent_text
+
+    # 4. Multi-filter (2+ filters -> $and) applied consistently across BM25, Dense, and Hybrid!
+    for mode in ("bm25", "dense", "hybrid"):
+        filtered = retriever.search(
+            "التجسد واللاهوت والناسوت",
+            mode=mode,  # type: ignore[arg-type]
+            top_k=5,
+            topic=TOPIC_INCARNATION,
+            author="قداسة البابا شنودة الثالث",
+            book_title="طبيعة المسيح",
+            source_type="book",
+        )
+        assert len(filtered.chunks) >= 1
+        assert all(c.source_type == "book" for c in filtered.chunks)
+        assert all(c.author == "قداسة البابا شنودة الثالث" for c in filtered.chunks)
+        assert all(c.book_title == "طبيعة المسيح" for c in filtered.chunks)
+        assert filtered.active_filters["author"] == "قداسة البابا شنودة الثالث"
+
+    # 5. Modify 1 chunk + add 1 chunk + delete 1 chunk -> incremental sync embeds only 2!
+    rows_v2 = [r for r in rows if r["chunk_id"] != "book_ch1__chunk_04"]
+    rows_v2[0] = dict(rows_v2[0], content_hash="hash_c1_modified")
+    rows_v2.append(
+        dict(
+            rows[4],
+            chunk_id="faq_inc__chunk_02",
+            parent_id="faq_inc__chunk_02",
+            chunk_index=2,
+            content_hash="hash_f2",
+        )
+    )
+    corpus_path.write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows_v2) + "\n",
+        encoding="utf-8",
+    )
+    retriever_v2 = HybridRetriever(
+        corpus_path=corpus_path,
+        chroma_dir=chroma_dir,
+        embedder=embedder,
+    )
+    stats3 = retriever_v2.sync_index()
+    assert stats3.added == 1
+    assert stats3.updated == 1
+    assert stats3.unchanged == 5
+    assert stats3.deleted == 1
+    assert len(embedder.passage_calls) == 2
+    assert len(embedder.passage_calls[-1]) == 2  # Only the 1 added + 1 updated chunk!
+
+    # 6. Switching embedding model triggers automatic full rebuild (never mixes vectors).
+    retriever_new_model = HybridRetriever(
+        corpus_path=corpus_path,
+        chroma_dir=chroma_dir,
+        embedding_model="intfloat/multilingual-e5-large",
+        embedder=embedder,
+    )
+    stats_model = retriever_new_model.sync_index()
+    assert stats_model.full_rebuilt is True
+    assert stats_model.added == 7
+
+    # 7. Highest-scoring child always wins on parent_id dedup.
+    deduped = apply_diversity_and_parent_dedup(
+        ["book_ch1__chunk_01", "book_ch1__chunk_02", "book_ch1__chunk_03"],
+        retriever._chunk_by_id,
+        limit=5,
+        max_per_doc=2,
+        dedup_parents=True,
+    )
+    assert deduped == ["book_ch1__chunk_01", "book_ch1__chunk_03"]
+
+    # 8. Graceful fallback when parents.jsonl is absent.
+    parents_path.unlink()
+    retriever_no_parents = HybridRetriever(
+        corpus_path=corpus_path,
+        chroma_dir=chroma_dir,
+        embedding_model="intfloat/multilingual-e5-large",
+        dense_confidence_threshold=0.5,
+        embedder=embedder,
+    )
+    res_fallback = retriever_no_parents.search("التجسد واللاهوت", mode="hybrid", top_k=3)
+    assert res_fallback.chunks
+    assert all(ch.parent_text == ch.text_display for ch in res_fallback.chunks)
+
+
+def test_gpu_builder_zip_directory(tmp_path: Path) -> None:
+    import zipfile
+
+    from scripts.build_index_gpu import zip_directory
+
+    src_dir = tmp_path / "chroma_db"
+    src_dir.mkdir()
+    (src_dir / "chroma.sqlite3").write_bytes(b"sqlite-data")
+    sub = src_dir / "segment"
+    sub.mkdir()
+    (sub / "data.bin").write_bytes(b"vec-data")
+
+    zip_out = tmp_path / "out" / "chroma_db.zip"
+    count = zip_directory(src_dir, zip_out)
+    assert count == 2
+    assert zip_out.is_file()
+    with zipfile.ZipFile(zip_out, "r") as zf:
+        names = set(zf.namelist())
+    assert "chroma_db/chroma.sqlite3" in names
+    assert "chroma_db/segment/data.bin" in names

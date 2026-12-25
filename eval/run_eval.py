@@ -100,6 +100,9 @@ class QueryEvalRecord:
     query: str
     expected_doc_ids: list[str]
     top_doc_ids: list[str]
+    top_book_ids: list[str]
+    distinct_books_at_k: int
+    is_multi_book: bool
     hit_at_1: bool | None
     hit_at_5: bool | None
     reciprocal_rank: float | None
@@ -285,6 +288,22 @@ def _summarize_records(records: list[QueryEvalRecord]) -> dict[str, Any]:
     rerank_trigger_rate = rerank_triggers / len(records) if records else 0.0
     avg_latency_ms = statistics.mean(r.latency_ms for r in records) if records else 0.0
 
+    multi_book_recs = [
+        r for r in in_scope if r.is_multi_book
+    ]
+    multi_book_diverse_hits = sum(1 for r in multi_book_recs if r.distinct_books_at_k >= 2)
+    multi_book_diversity_rate = (
+        multi_book_diverse_hits / len(multi_book_recs) if multi_book_recs else 0.0
+    )
+    avg_distinct_books_multi = (
+        statistics.mean(r.distinct_books_at_k for r in multi_book_recs)
+        if multi_book_recs
+        else 0.0
+    )
+    avg_distinct_books_all = (
+        statistics.mean(r.distinct_books_at_k for r in in_scope) if in_scope else 0.0
+    )
+
     return {
         "query_count": len(records),
         "recall_at_1": round(recall_1, 4),
@@ -300,6 +319,11 @@ def _summarize_records(records: list[QueryEvalRecord]) -> dict[str, Any]:
         "pastoral_accuracy": round(pastoral_acc, 4),
         "rerank_triggers": rerank_triggers,
         "rerank_trigger_rate": round(rerank_trigger_rate, 4),
+        "multi_book_query_count": len(multi_book_recs),
+        "multi_book_diverse_hits": multi_book_diverse_hits,
+        "multi_book_diversity_rate": round(multi_book_diversity_rate, 4),
+        "avg_distinct_books_multi": round(avg_distinct_books_multi, 2),
+        "avg_distinct_books_all": round(avg_distinct_books_all, 2),
         "avg_latency_ms": round(avg_latency_ms, 2),
     }
 
@@ -337,6 +361,9 @@ def evaluate_mode(
             rerank_mode=effective_rerank_mode,
         )
         top_doc_ids = [chunk.doc_id for chunk in result.chunks]
+        top_book_ids = [chunk.book_id or chunk.book for chunk in result.chunks]
+        distinct_books = len({b for b in top_book_ids if b})
+        is_multi_book = bool(item.get("is_multi_book", False))
 
         if category in IN_SCOPE_CATEGORIES:
             h1, h5, rr = compute_hit_and_rr(top_doc_ids, expected_docs, k=top_k)
@@ -352,6 +379,9 @@ def evaluate_mode(
                 query=query,
                 expected_doc_ids=expected_docs,
                 top_doc_ids=top_doc_ids,
+                top_book_ids=top_book_ids,
+                distinct_books_at_k=distinct_books,
+                is_multi_book=is_multi_book,
                 hit_at_1=h1,
                 hit_at_5=h5,
                 reciprocal_rank=rr,
@@ -526,7 +556,22 @@ def evaluate_generation(
                 "actual_status": res.status,
                 "status_ok": status_ok,
                 "citation_count": len(res.citations),
+                "cited_books": sorted(
+                    {c.book_title or c.book for c in res.citations if (c.book_title or c.book)}
+                ),
                 "citations_valid": cites_ok,
+                "verification_passed": (
+                    res.verification.passed if res.verification is not None else None
+                ),
+                "verified_verse_count": (
+                    len(res.verification.verified_verses) if res.verification is not None else 0
+                ),
+                "ungrounded_verses": (
+                    list(res.verification.ungrounded_verses) if res.verification is not None else []
+                ),
+                "terminology_fixes": (
+                    list(res.verification.terminology_fixes) if res.verification is not None else []
+                ),
                 "reranked": res.retrieval.reranked if res.retrieval else False,
                 "best_dense_score": res.retrieval.best_dense_score if res.retrieval else None,
                 "best_reranker_score": res.retrieval.best_reranker_score if res.retrieval else None,
@@ -634,6 +679,25 @@ def print_eval_report(report: dict[str, Any]) -> None:
             if c_rows:
                 n_q = c_rows[0][1]["query_count"]
                 _print_mode_table(f"COHORT SUBSET: {cohort_name} ({n_q} queries)", c_rows)
+
+        # Print multi-book synthesis diversity summary when multi-book queries exist.
+        mb_count = report["modes"][0]["summary"].get("multi_book_query_count", 0)
+        if mb_count > 0:
+            print("\n" + "=" * 116)
+            print(
+                f"MULTI-BOOK SYNTHESIS DIVERSITY (>= 2 distinct books/sources in top-k | "
+                f"{mb_count} synthesis queries)"
+            )
+            print("-" * 116)
+            for m in report["modes"]:
+                s = m["summary"]
+                print(
+                    f"  {m['mode_label']:<14} | "
+                    f">=2 books: {s['multi_book_diverse_hits']}/{s['multi_book_query_count']} "
+                    f"({s['multi_book_diversity_rate']*100:5.1f}%) | "
+                    f"avg distinct (synthesis): {s['avg_distinct_books_multi']:.2f} | "
+                    f"avg distinct (all in-scope): {s['avg_distinct_books_all']:.2f}"
+                )
 
     fu = report.get("followup_routing")
     if fu:
