@@ -54,12 +54,133 @@ def _load_cached_retriever() -> HybridRetriever:
     return ui_helpers.build_retriever()
 
 
+@st.cache_data(show_spinner=False)
+def _load_cached_corpus_summary() -> ui_helpers.CorpusSummary:
+    return ui_helpers.load_corpus_summary()
+
+
 def _reset_chat() -> None:
     st.session_state.messages = []
     st.session_state.chat_nonce = uuid.uuid4().hex
+    st.session_state.feedback_open_down = set()
+    st.session_state.pending_query = None
+    st.session_state.pending_followup = None
+    st.session_state.is_generating = False
+    st.session_state.last_generation_error = None
 
 
-def _render_debug_bar(debug: dict[str, Any]) -> None:
+def _submit_feedback(
+    msg: dict[str, Any],
+    *,
+    rating: str,
+    reason: str | None = None,
+    comment: str = "",
+) -> None:
+    msg_id = str(msg.get("id") or "")
+    if not msg_id or msg_id in st.session_state.feedback_submitted:
+        return
+    record = ui_helpers.build_feedback_record(
+        msg=msg,
+        rating=rating,
+        reason=reason,
+        comment=comment,
+    )
+    saved, err = ui_helpers.append_feedback_record(record)
+    st.session_state.feedback_submitted[msg_id] = rating
+    st.session_state.feedback_open_down.discard(msg_id)
+    if saved:
+        st.session_state[f"fb_toast_{msg_id}"] = (
+            "تم تسجيل تقييمك — شكرًا لك",
+            ":material/check_circle:",
+        )
+    else:
+        st.session_state[f"fb_toast_{msg_id}"] = (
+            "شكرًا لملاحظتك (تعذّر الحفظ المحلي بسبب قيود نظام الملفات).",
+            ":material/info:",
+        )
+        st.session_state.last_feedback_error = err
+
+
+@st.fragment
+def _render_feedback_controls(msg: dict[str, Any], *, disabled: bool = False) -> None:
+    """Fragment-isolated feedback widget so clicking 👍/👎 never freezes or reloads the page."""
+    status = msg.get("status")
+    if status not in ("answered", "abstained"):
+        return
+    msg_id = str(msg.get("id") or "")
+    if not msg_id:
+        return
+
+    if fb_toast := st.session_state.pop(f"fb_toast_{msg_id}", None):
+        st.toast(fb_toast[0], icon=fb_toast[1])
+
+    if msg_id in st.session_state.feedback_submitted:
+        st.badge(
+            "تم تسجيل تقييمك — شكرًا لك",
+            icon=":material/check_circle:",
+            color="green",
+        )
+        return
+
+    with st.container(horizontal=True):
+        if st.button(
+            "مفيد",
+            icon=":material/thumb_up:",
+            type="tertiary",
+            disabled=disabled,
+            key=f"fb_up_{msg_id}",
+        ):
+            _submit_feedback(msg, rating="up")
+            st.rerun(scope="fragment")
+
+        if st.button(
+            "إبلاغ / تحسين",
+            icon=":material/thumb_down:",
+            type="tertiary",
+            disabled=disabled,
+            key=f"fb_down_{msg_id}",
+        ):
+            if msg_id in st.session_state.feedback_open_down:
+                st.session_state.feedback_open_down.discard(msg_id)
+            else:
+                st.session_state.feedback_open_down.add(msg_id)
+            st.rerun(scope="fragment")
+
+    if msg_id in st.session_state.feedback_open_down:
+        with st.form(key=f"fb_form_{msg_id}", border=True):
+            reason = st.radio(
+                "سبب الملاحظة",
+                options=list(ui_helpers.FEEDBACK_REASONS),
+                disabled=disabled,
+                key=f"fb_reason_{msg_id}",
+            )
+            comment = st.text_input(
+                "ملاحظة إضافية (اختياري)",
+                max_chars=300,
+                placeholder="اكتب تفاصيل مختصرة تساعدنا على تحسين الدقة...",
+                disabled=disabled,
+                key=f"fb_comment_{msg_id}",
+            )
+            submitted = st.form_submit_button(
+                "إرسال الملاحظة",
+                icon=":material/send:",
+                type="primary",
+                disabled=disabled,
+            )
+            if submitted:
+                _submit_feedback(
+                    msg,
+                    rating="down",
+                    reason=str(reason) if reason else None,
+                    comment=str(comment or ""),
+                )
+                st.rerun(scope="fragment")
+
+
+def _render_debug_bar(
+    debug: dict[str, Any],
+    verification: dict[str, Any] | None = None,
+) -> None:
     status = debug.get("status", "unknown")
     status_badges = {
         "answered": ("موثّق من المصادر", "green", ":material/verified:"),
@@ -67,15 +188,38 @@ def _render_debug_bar(debug: dict[str, Any]) -> None:
         "pastoral_referral": ("توجيه لأب الاعتراف", "blue", ":material/volunteer_activism:"),
     }
     label, color, icon = status_badges.get(status, (status, "gray", ":material/info:"))
+    followup_type = debug.get("followup_type") or (
+        "clarification" if debug.get("is_followup") else "none"
+    )
+    simp_level = int(debug.get("simplification_level") or 0)
+    active_topic = debug.get("topic_filter")
 
     with st.container(horizontal=True):
         st.badge(label, icon=icon, color=color)
-        if debug.get("is_followup"):
-            st.badge(
-                "توضيح مبسّط (نفس المصادر)",
-                icon=":material/replay:",
-                color="violet",
-            )
+        if active_topic:
+            st.badge(f"الموضوع: {active_topic}", icon=":material/category:", color="blue")
+        if followup_type == "clarification":
+            lvl_label = f"توضيح مبسّط (مستوى {simp_level})" if simp_level > 0 else "توضيح مبسّط"
+            st.badge(lvl_label, icon=":material/replay:", color="violet")
+        elif followup_type == "topical":
+            st.badge("متابعة سياقية", icon=":material/forum:", color="violet")
+
+        if verification is not None:
+            if verification.get("passed"):
+                v_count = len(verification.get("verified_verses") or [])
+                v_label = f"تحقق سليم ({v_count} شواهد)" if v_count > 0 else "تحقق سليم"
+                st.badge(v_label, icon=":material/fact_check:", color="green")
+            else:
+                st.badge("تحذير تحقق", icon=":material/warning:", color="orange")
+
+            fixes = verification.get("terminology_fixes") or []
+            if fixes:
+                st.badge(
+                    f"تصحيح مصطلحي ({len(fixes)})",
+                    icon=":material/spellcheck:",
+                    color="blue",
+                )
+
         st.badge(f"{debug.get('latency_ms', 0):.0f} ms", icon=":material/timer:", color="gray")
         if debug.get("best_dense_score") is not None:
             st.badge(
@@ -122,8 +266,16 @@ def _render_source_cards(citations: list[dict[str, Any]]) -> None:
                     st.markdown(f":material/open_in_new: [{cite['url']}]({cite['url']})")
 
 
-def _render_assistant_message(msg: dict[str, Any], *, show_debug: bool) -> None:
+def _render_assistant_message(
+    msg: dict[str, Any],
+    *,
+    show_debug: bool,
+    feedback_disabled: bool = False,
+) -> None:
     status = msg.get("status", "answered")
+    verification = msg.get("verification")
+    active_topic = msg.get("topic_filter") or (msg.get("debug") or {}).get("topic_filter")
+
     if status == "pastoral_referral":
         st.info(
             msg["content"],
@@ -131,17 +283,36 @@ def _render_assistant_message(msg: dict[str, Any], *, show_debug: bool) -> None:
             icon=":material/volunteer_activism:",
         )
     elif status == "abstained":
+        abstain_body = msg["content"]
+        if active_topic:
+            abstain_body += (
+                f"\n\n**تلميح:** البحث مقيّد حاليًا بموضوع **«{active_topic}»**. "
+                "جرّب تغيير التصفية في الشريط الجانبي إلى **«الكل»** "
+                "للبحث في جميع المواضيع العقيدية."
+            )
         st.warning(
-            msg["content"],
+            abstain_body,
             title="خارج نطاق المصادر المتاحة",
             icon=":material/gpp_maybe:",
         )
     else:
         st.markdown(msg["content"])
 
+    # Always show a visible warning banner when post-verification fails, even if debug is OFF.
+    if verification and not verification.get("passed", True):
+        warn_lines = verification.get("warnings") or [
+            "تم رصد شواهد غير مطابقة حرفيًا للنصوص المسترجعة وتمت مراجعتها تلقائيًا."
+        ]
+        st.warning(
+            "\n".join(warn_lines),
+            title="تنبيه تحقق تلقائي من الشواهد",
+            icon=":material/fact_check:",
+        )
+
     _render_source_cards(msg.get("citations") or [])
     if show_debug and msg.get("debug"):
-        _render_debug_bar(msg["debug"])
+        _render_debug_bar(msg["debug"], verification=verification)
+    _render_feedback_controls(msg, disabled=feedback_disabled)
 
 
 # Initialize session state cleanly in one place.
@@ -149,13 +320,49 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 if "chat_nonce" not in st.session_state:
     st.session_state.chat_nonce = uuid.uuid4().hex
+if "feedback_submitted" not in st.session_state:
+    st.session_state.feedback_submitted = {}
+if "feedback_open_down" not in st.session_state:
+    st.session_state.feedback_open_down = set()
+if "pending_query" not in st.session_state:
+    st.session_state.pending_query = None
+if "pending_followup" not in st.session_state:
+    st.session_state.pending_followup = None
+if "is_generating" not in st.session_state:
+    st.session_state.is_generating = False
+if "last_generation_error" not in st.session_state:
+    st.session_state.last_generation_error = None
+
+if pending_toast := st.session_state.pop("pending_toast", None):
+    toast_text, toast_icon = pending_toast
+    st.toast(toast_text, icon=toast_icon)
 
 env_status = ui_helpers.check_environment_readiness()
+corpus_summary = _load_cached_corpus_summary()
 model_options = ui_helpers.get_available_models(env_status.default_model)
 
-# Sidebar controls and compact benchmark badge.
+# Sidebar controls, topic filter, and compact benchmark badge.
 with st.sidebar:
     st.subheader("إعدادات البحث والنموذج", icon=":material/tune:")
+
+    topic_options: list[str | None] = [None, *corpus_summary.topic_doc_counts.keys()]
+
+    def _format_topic_option(opt: str | None) -> str:
+        if opt is None:
+            if corpus_summary.doc_count > 0:
+                return f"الكل ({corpus_summary.doc_count} سؤالًا)"
+            return "الكل"
+        count = corpus_summary.topic_doc_counts.get(opt, 0)
+        return f"{opt} ({count})"
+
+    selected_topic = st.selectbox(
+        "تصفية حسب الموضوع العقيدي",
+        options=topic_options,
+        index=0,
+        format_func=_format_topic_option,
+        key="topic_filter",
+        help="يطبَّق المرشّح على كلٍ من البحث اللفظي (BM25) والدلالي (ChromaDB) معًا.",
+    )
 
     retrieval_mode = st.segmented_control(
         "وضع الاسترجاع",
@@ -179,7 +386,7 @@ with st.sidebar:
             "off": "إيقاف",
             "always": "دائمًا",
         }[m],
-        help="الوضع الذكي يشغّل Cross-Encoder فقط في المنطقة الرمادية (0.79–0.85).",
+        help="الوضع الذكي يشغّل Cross-Encoder فقط في المنطقة الرمادية (0.80–0.85).",
         key="rerank_mode",
         width="stretch",
     ) or "auto"
@@ -199,7 +406,7 @@ with st.sidebar:
         value=float(DEFAULT_DENSE_CONFIDENCE_THRESHOLD),
         step=0.01,
         key="dense_threshold",
-        help="القيمة المُعايَرة على مجموعة الاختبار هي 0.82.",
+        help="القيمة المُعايَرة هي 0.82 (والوضع الذكي يراجع النطاق 0.80–0.85 عبر Cross-Encoder).",
     )
 
     show_debug = st.toggle(
@@ -216,12 +423,15 @@ with st.sidebar:
         key="clear_chat",
     )
 
+    badge_docs = corpus_summary.doc_count if corpus_summary.doc_count > 0 else 119
+    badge_chunks = corpus_summary.chunk_count if corpus_summary.chunk_count > 0 else 491
     with st.container(border=True):
-        st.caption("مؤشرات جودة المرحلة الثانية")
+        st.caption("مؤشرات جودة الإصدار v1.5")
         with st.container(horizontal=True):
-            st.badge("30 سؤالًا", icon=":material/article:", color="gray")
-            st.badge("139 مقطعًا", icon=":material/segment:", color="gray")
+            st.badge(f"{badge_docs} سؤالًا", icon=":material/article:", color="gray")
+            st.badge(f"{badge_chunks} مقطعًا", icon=":material/segment:", color="gray")
             st.badge("100% R@5", icon=":material/check_circle:", color="green")
+            st.badge("100% OOS", icon=":material/verified_user:", color="green")
         st.caption(
             "الإجابات مقيّدة حصريًا بنصوص قسم الأسئلة اللاهوتية والعقيدية — موقع الأنبا تكلا هيمانوت."
         )
@@ -231,52 +441,97 @@ with st.container(key="coptic_header"):
     st.title("مساعد العقيدة القبطية الأرثوذكسية", icon=":material/menu_book:")
     st.caption(
         "بحث هجين موثّق بالمصادر في الأسئلة اللاهوتية والعقيدية — "
-        "يدعم الفصحى والعامية المصرية، مع الامتناع التلقائي "
+        "يدعم الفصحى والعامية المصرية، مع التحقق الحتمي من الشواهد والامتناع التلقائي "
         "والتوجيه لأب الاعتراف في الأسئلة الشخصية."
     )
 
-# Preflight setup warnings (graceful guidance instead of raw tracebacks).
+# Preflight setup guidance & optional one-click index builder when corpus.jsonl is present.
 if not env_status.retrieval_ready:
-    st.error(
-        "لم يتم العثور على قاعدة المعرفة أو فهرس ChromaDB "
-        "(`data/processed/corpus.jsonl` و`chroma_db/`).\n\n"
-        "يُرجى تشغيل الأوامر التالية في PowerShell أولًا:\n"
-        "```powershell\n"
-        ".\\.venv\\Scripts\\python.exe -m src.preprocess\n"
-        ".\\.venv\\Scripts\\python.exe -m src.retriever --build-index\n"
-        "```",
-        title="ملفات الفهرس غير جاهزة / Index Not Built",
-        icon=":material/database_off:",
-    )
+    if env_status.can_build_index:
+        st.warning(
+            "ملف قاعدة المعرفة `data/processed/corpus.jsonl` موجود، لكن فهرس المتجهات "
+            "`chroma_db/` لم يُبنَ بعد. يمكنك بناؤه الآن بضغطة زر "
+            "(يستغرق عادةً نحو 1–3 دقائق على المعالج CPU لمرة واحدة فقط).",
+            title="فهرس البحث غير مبني بعد / Vector Index Not Built",
+            icon=":material/database_off:",
+        )
+        if st.button(
+            "بناء الفهرس الآن",
+            icon=":material/build:",
+            type="primary",
+            key="build_index_now",
+        ):
+            try:
+                with st.spinner("جاري تضمين المقاطع وبناء فهرس ChromaDB (قد يستغرق 1–3 دقائق)..."):
+                    indexed_count = ui_helpers.build_vector_index()
+                _load_cached_retriever.clear()
+                _load_cached_corpus_summary.clear()
+                st.session_state.pending_toast = (
+                    f"تم بناء الفهرس بنجاح ({indexed_count} مقطعًا).",
+                    ":material/check_circle:",
+                )
+                st.rerun()
+            except Exception as exc:  # noqa: BLE001
+                st.error(
+                    f"تعذّر بناء الفهرس تلقائيًا: {exc}",
+                    title="خطأ أثناء بناء الفهرس",
+                    icon=":material/error:",
+                )
+    else:
+        st.error(
+            "لم يتم العثور على قاعدة المعرفة أو فهرس ChromaDB "
+            "(`data/processed/corpus.jsonl` و`chroma_db/`).\n\n"
+            "يُرجى تشغيل الأوامر التالية في PowerShell أولًا:\n"
+            "```powershell\n"
+            ".\\.venv\\Scripts\\python.exe -m src.ingest\n"
+            ".\\.venv\\Scripts\\python.exe -m src.preprocess\n"
+            ".\\.venv\\Scripts\\python.exe -m src.retriever --build-index\n"
+            "```",
+            title="ملفات الفهرس غير جاهزة / Index Not Built",
+            icon=":material/database_off:",
+        )
 
 if not env_status.api_key_configured:
     st.warning(
-        "مفتاح `GEMINI_API_KEY` غير مضبوط في ملف `.env`. "
-        "انسخ `.env.example` إلى `.env` وأضف مفتاح Gemini API لتفعيل توليد الإجابات الموثّقة "
+        "مفتاح `GEMINI_API_KEY` غير مضبوط في `.env` أو في `st.secrets` "
+        "(`.streamlit/secrets.toml` أو إعدادات Secrets عند النشر السحابي). "
+        "أضف مفتاح Gemini API لتفعيل توليد الإجابات الموثّقة "
         "(التوجيه الرعوي وفحص الثقة المحلي يعملان بدون مفتاح).",
         title="مفتاح API غير مُعدّ / GEMINI_API_KEY Missing",
         icon=":material/key_off:",
     )
 
-# Render chat history.
+# Render chat history (disable feedback buttons while a new reply is generating).
+is_generating = bool(st.session_state.is_generating)
 for msg in st.session_state.messages:
     avatar = ":material/person:" if msg["role"] == "user" else ":material/menu_book:"
     with st.chat_message(msg["role"], avatar=avatar):
         if msg["role"] == "user":
             st.markdown(msg["content"])
         else:
-            _render_assistant_message(msg, show_debug=show_debug)
+            _render_assistant_message(
+                msg,
+                show_debug=show_debug,
+                feedback_disabled=is_generating,
+            )
+
+if last_err := st.session_state.last_generation_error:
+    st.error(
+        f"تعذّر إتمام الطلب حاليًا: {last_err}",
+        title="خطأ أثناء توليد الإجابة",
+        icon=":material/error:",
+    )
 
 # Chat input (disabled while a response is generating or when index is missing).
 prompt = st.chat_input(
     "اكتب سؤالك في العقيدة القبطية الأرثوذكسية (بالفصحى أو بالعامية المصرية)...",
-    disabled=not env_status.retrieval_ready,
+    disabled=(not env_status.retrieval_ready) or is_generating,
     submit_mode="disable",
     key="chat_input",
 )
 
 # Welcome-state clickable starter pills (4 demos covering MSA, Egyptian, OOS, and Pastoral).
-if not st.session_state.messages and env_status.retrieval_ready:
+if not st.session_state.messages and env_status.retrieval_ready and not is_generating:
     starter_slot = st.empty()
     with starter_slot.container():
         st.caption("جرّب أحد الأسئلة الجاهزة لاختبار الاسترجاع وحدود الثقة والتوجيه الرعوي:")
@@ -291,14 +546,23 @@ if not st.session_state.messages and env_status.retrieval_ready:
     if prompt:
         starter_slot.empty()
 
-# Handle submitted or starter-selected prompt.
-if prompt and env_status.retrieval_ready:
-    follow_up_ctx = ui_helpers.build_followup_context(st.session_state.messages)
-    user_msg = {"id": uuid.uuid4().hex, "role": "user", "content": prompt}
-    st.session_state.messages.append(user_msg)
-    with st.chat_message("user", avatar=":material/person:"):
-        st.markdown(prompt)
+# Phase 1: enqueue submitted prompt and rerun so existing feedback buttons disable immediately.
+if prompt and env_status.retrieval_ready and not is_generating:
+    st.session_state.pending_followup = ui_helpers.build_followup_context(
+        st.session_state.messages
+    )
+    st.session_state.pending_query = prompt
+    st.session_state.is_generating = True
+    st.session_state.last_generation_error = None
+    st.session_state.messages.append(
+        {"id": uuid.uuid4().hex, "role": "user", "content": prompt}
+    )
+    st.rerun()
 
+# Phase 2: execute generation while feedback controls & chat input are safely disabled.
+if st.session_state.pending_query and env_status.retrieval_ready:
+    pending_query = str(st.session_state.pending_query)
+    pending_followup = st.session_state.pending_followup
     with st.chat_message("assistant", avatar=":material/menu_book:"):
         try:
             with st.status(
@@ -308,12 +572,13 @@ if prompt and env_status.retrieval_ready:
                 retriever = _load_cached_retriever()
                 reply_payload = ui_helpers.run_rag_query(
                     retriever=retriever,
-                    query=prompt,
+                    query=pending_query,
                     mode=retrieval_mode,
                     rerank_mode=rerank_mode,
                     dense_threshold=dense_threshold,
                     model_name=selected_model,
-                    follow_up=follow_up_ctx,
+                    topic=selected_topic,
+                    follow_up=pending_followup,
                 )
                 elapsed_s = reply_payload["debug"]["latency_ms"] / 1000.0
                 status_box.update(
@@ -322,11 +587,11 @@ if prompt and env_status.retrieval_ready:
                 )
 
             reply_payload["id"] = uuid.uuid4().hex
-            _render_assistant_message(reply_payload, show_debug=show_debug)
             st.session_state.messages.append(reply_payload)
         except (LLMGenerationError, RuntimeError, ValueError) as exc:
-            st.error(
-                f"تعذّر إتمام الطلب حاليًا: {exc}",
-                title="خطأ أثناء توليد الإجابة",
-                icon=":material/error:",
-            )
+            st.session_state.last_generation_error = str(exc)
+        finally:
+            st.session_state.pending_query = None
+            st.session_state.pending_followup = None
+            st.session_state.is_generating = False
+    st.rerun()

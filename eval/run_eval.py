@@ -25,7 +25,9 @@ from src.generator import (
     GroundedGenerator,
     LLMGenerationError,
     create_llm_client,
+    is_clarification_followup,
     is_pastoral_query,
+    is_topical_followup,
 )
 from src.preprocess import DEFAULT_OUTPUT_PATH as DEFAULT_CORPUS_PATH
 from src.preprocess import configure_stdio_utf8
@@ -33,6 +35,8 @@ from src.retriever import (
     DEFAULT_CHROMA_DIR,
     DEFAULT_COLLECTION_NAME,
     DEFAULT_DENSE_CONFIDENCE_THRESHOLD,
+    DEFAULT_RERANK_GRAY_ZONE_HIGH,
+    DEFAULT_RERANK_GRAY_ZONE_LOW,
     DEFAULT_RERANKER_CONFIDENCE_THRESHOLD,
     DEFAULT_RERANKER_MODEL,
     DEFAULT_TOP_K,
@@ -44,11 +48,45 @@ from src.retriever import (
 
 DEFAULT_TEST_SET_PATH = Path("eval/test_set.json")
 DEFAULT_RESULTS_PATH = Path("eval/results.json")
-DEFAULT_DENSE_SWEEP = (0.78, 0.79, 0.80, 0.81, 0.82, 0.83, 0.84, 0.85)
+DEFAULT_DENSE_SWEEP = (0.78, 0.79, 0.80, 0.81, 0.82, 0.83, 0.84, 0.85, 0.86, 0.87)
 DEFAULT_RERANK_SWEEP = (-4.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0)
 
 IN_SCOPE_CATEGORIES = {"msa_creed", "egyptian_colloquial"}
 OOS_CATEGORIES = {"out_of_scope_unrelated", "out_of_scope_coptic"}
+
+# Deterministic follow-up & OOS-leak routing verification cases.
+FOLLOWUP_ROUTING_CASES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "fu_clarify_01",
+        "query": "مش فاهم وضحلي اكتر",
+        "expected_route": "clarification",
+    },
+    {
+        "id": "fu_pushback_01",
+        "query": "بس انت بعت نفس الرساله، فيه ابسط؟",
+        "expected_route": "clarification",
+    },
+    {
+        "id": "fu_topical_01",
+        "query": "طب والكاثوليك؟",
+        "expected_route": "topical",
+    },
+    {
+        "id": "fu_topical_02",
+        "query": "وما الدليل من العهد القديم؟",
+        "expected_route": "topical",
+    },
+    {
+        "id": "fu_oos_leak_01",
+        "query": "وهل يجوز أكل السمك في الصوم الكبير؟",
+        "expected_route": "standalone",
+    },
+    {
+        "id": "fu_oos_leak_02",
+        "query": "وهل يوجد كشري في الإسكندرية؟",
+        "expected_route": "standalone",
+    },
+)
 
 
 @dataclass
@@ -56,6 +94,7 @@ class QueryEvalRecord:
     """Per-query retrieval/routing metrics for a single mode."""
 
     id: str
+    cohort: str
     category: str
     expected_status: str
     query: str
@@ -65,6 +104,7 @@ class QueryEvalRecord:
     hit_at_5: bool | None
     reciprocal_rank: float | None
     is_confident: bool
+    reranked: bool
     pastoral_routed: bool
     best_dense_score: float | None
     best_bm25_score: float | None
@@ -179,58 +219,39 @@ def recommend_threshold(sweep_rows: list[dict[str, Any]]) -> dict[str, Any] | No
     )
 
 
-def evaluate_mode(
-    retriever: HybridRetriever,
-    test_set: list[dict[str, Any]],
-    *,
-    mode_label: str,
-    mode: RetrievalMode,
-    use_reranker: bool,
-    top_k: int = DEFAULT_TOP_K,
-) -> dict[str, Any]:
-    """Benchmark one retrieval mode across all test queries."""
-    records: list[QueryEvalRecord] = []
-
-    for item in test_set:
-        query = str(item["query"])
-        category = str(item["category"])
-        expected_status = str(item["expected_status"])
-        expected_docs = list(item.get("expected_doc_ids") or [])
-        pastoral_hit = is_pastoral_query(query)
-
-        result: RetrievalResult = retriever.search(
-            query,
-            top_k=top_k,
-            mode=mode,
-            use_reranker=use_reranker,
-        )
-        top_doc_ids = [chunk.doc_id for chunk in result.chunks]
-
-        if category in IN_SCOPE_CATEGORIES:
-            h1, h5, rr = compute_hit_and_rr(top_doc_ids, expected_docs, k=top_k)
+def evaluate_followup_routing() -> dict[str, Any]:
+    """Verify deterministic clarification, topical, and OOS-leak follow-up routing."""
+    rows: list[dict[str, Any]] = []
+    passed = 0
+    for case in FOLLOWUP_ROUTING_CASES:
+        query = str(case["query"])
+        if is_clarification_followup(query):
+            actual = "clarification"
+        elif is_topical_followup(query):
+            actual = "topical"
         else:
-            h1, h5, rr = None, None, None
-
-        records.append(
-            QueryEvalRecord(
-                id=str(item["id"]),
-                category=category,
-                expected_status=expected_status,
-                query=query,
-                expected_doc_ids=expected_docs,
-                top_doc_ids=top_doc_ids,
-                hit_at_1=h1,
-                hit_at_5=h5,
-                reciprocal_rank=rr,
-                is_confident=result.is_confident,
-                pastoral_routed=pastoral_hit,
-                best_dense_score=result.best_dense_score,
-                best_bm25_score=result.best_bm25_score,
-                best_reranker_score=result.best_reranker_score,
-                latency_ms=result.latency_ms,
-            )
+            actual = "standalone"
+        ok = actual == case["expected_route"]
+        if ok:
+            passed += 1
+        rows.append(
+            {
+                "id": case["id"],
+                "query": query,
+                "expected_route": case["expected_route"],
+                "actual_route": actual,
+                "ok": ok,
+            }
         )
+    return {
+        "passed": passed,
+        "total": len(rows),
+        "pass_rate": round(passed / len(rows), 4) if rows else 0.0,
+        "cases": rows,
+    }
 
+
+def _summarize_records(records: list[QueryEvalRecord]) -> dict[str, Any]:
     in_scope = [r for r in records if r.category in IN_SCOPE_CATEGORIES]
     msa_recs = [r for r in records if r.category == "msa_creed"]
     eg_recs = [r for r in records if r.category == "egyptian_colloquial"]
@@ -260,12 +281,107 @@ def evaluate_mode(
         if records
         else 0.0
     )
+    rerank_triggers = sum(1 for r in records if r.reranked)
+    rerank_trigger_rate = rerank_triggers / len(records) if records else 0.0
     avg_latency_ms = statistics.mean(r.latency_ms for r in records) if records else 0.0
+
+    return {
+        "query_count": len(records),
+        "recall_at_1": round(recall_1, 4),
+        "recall_at_5": round(recall_5, 4),
+        "mrr": round(mrr, 4),
+        "msa_recall_at_5": round(msa_r5, 4),
+        "egyptian_recall_at_5": round(eg_r5, 4),
+        "in_scope_confident_rate": round(in_scope_confident, 4),
+        "oos_abstain_rate": round(oos_abstain, 4),
+        "pastoral_tp": pastoral_tp,
+        "pastoral_total": len(pastoral_recs),
+        "pastoral_fp": pastoral_fp,
+        "pastoral_accuracy": round(pastoral_acc, 4),
+        "rerank_triggers": rerank_triggers,
+        "rerank_trigger_rate": round(rerank_trigger_rate, 4),
+        "avg_latency_ms": round(avg_latency_ms, 2),
+    }
+
+
+def evaluate_mode(
+    retriever: HybridRetriever,
+    test_set: list[dict[str, Any]],
+    *,
+    mode_label: str,
+    mode: RetrievalMode,
+    use_reranker: bool | None = None,
+    rerank_mode: RerankMode | None = None,
+    top_k: int = DEFAULT_TOP_K,
+) -> dict[str, Any]:
+    """Benchmark one retrieval mode across all test queries (plus cohort breakdowns)."""
+    effective_rerank_mode: RerankMode = (
+        rerank_mode
+        if rerank_mode is not None
+        else ("always" if use_reranker else "off")
+    )
+    records: list[QueryEvalRecord] = []
+
+    for item in test_set:
+        query = str(item["query"])
+        cohort = str(item.get("cohort") or "v1.0")
+        category = str(item["category"])
+        expected_status = str(item["expected_status"])
+        expected_docs = list(item.get("expected_doc_ids") or [])
+        pastoral_hit = is_pastoral_query(query)
+
+        result: RetrievalResult = retriever.search(
+            query,
+            top_k=top_k,
+            mode=mode,
+            rerank_mode=effective_rerank_mode,
+        )
+        top_doc_ids = [chunk.doc_id for chunk in result.chunks]
+
+        if category in IN_SCOPE_CATEGORIES:
+            h1, h5, rr = compute_hit_and_rr(top_doc_ids, expected_docs, k=top_k)
+        else:
+            h1, h5, rr = None, None, None
+
+        records.append(
+            QueryEvalRecord(
+                id=str(item["id"]),
+                cohort=cohort,
+                category=category,
+                expected_status=expected_status,
+                query=query,
+                expected_doc_ids=expected_docs,
+                top_doc_ids=top_doc_ids,
+                hit_at_1=h1,
+                hit_at_5=h5,
+                reciprocal_rank=rr,
+                is_confident=result.is_confident,
+                reranked=result.reranked,
+                pastoral_routed=pastoral_hit,
+                best_dense_score=result.best_dense_score,
+                best_bm25_score=result.best_bm25_score,
+                best_reranker_score=result.best_reranker_score,
+                latency_ms=result.latency_ms,
+            )
+        )
+
+    in_scope = [r for r in records if r.category in IN_SCOPE_CATEGORIES]
+    oos_recs = [r for r in records if r.category in OOS_CATEGORIES]
+    pastoral_recs = [r for r in records if r.category == "pastoral"]
+    non_pastoral_recs = [r for r in records if r.category != "pastoral"]
+
+    cohorts_present = sorted({r.cohort for r in records})
+    cohort_summaries: dict[str, dict[str, Any]] = {}
+    if len(cohorts_present) > 1:
+        for cohort_name in cohorts_present:
+            cohort_recs = [r for r in records if r.cohort == cohort_name]
+            cohort_summaries[cohort_name] = _summarize_records(cohort_recs)
 
     misses = {
         "in_scope_r1_misses": [
             {
                 "id": r.id,
+                "cohort": r.cohort,
                 "category": r.category,
                 "query": r.query,
                 "expected_doc_ids": r.expected_doc_ids,
@@ -280,6 +396,7 @@ def evaluate_mode(
         "in_scope_low_confidence": [
             {
                 "id": r.id,
+                "cohort": r.cohort,
                 "query": r.query,
                 "best_dense_score": r.best_dense_score,
                 "best_reranker_score": r.best_reranker_score,
@@ -290,6 +407,7 @@ def evaluate_mode(
         "oos_false_confident": [
             {
                 "id": r.id,
+                "cohort": r.cohort,
                 "category": r.category,
                 "query": r.query,
                 "top_doc_id": r.top_doc_ids[0] if r.top_doc_ids else None,
@@ -301,12 +419,12 @@ def evaluate_mode(
             if r.is_confident
         ],
         "pastoral_false_positives": [
-            {"id": r.id, "category": r.category, "query": r.query}
+            {"id": r.id, "cohort": r.cohort, "category": r.category, "query": r.query}
             for r in non_pastoral_recs
             if r.pastoral_routed
         ],
         "pastoral_false_negatives": [
-            {"id": r.id, "query": r.query}
+            {"id": r.id, "cohort": r.cohort, "query": r.query}
             for r in pastoral_recs
             if not r.pastoral_routed
         ],
@@ -315,21 +433,10 @@ def evaluate_mode(
     return {
         "mode_label": mode_label,
         "mode": mode,
-        "use_reranker": use_reranker,
-        "summary": {
-            "recall_at_1": round(recall_1, 4),
-            "recall_at_5": round(recall_5, 4),
-            "mrr": round(mrr, 4),
-            "msa_recall_at_5": round(msa_r5, 4),
-            "egyptian_recall_at_5": round(eg_r5, 4),
-            "in_scope_confident_rate": round(in_scope_confident, 4),
-            "oos_abstain_rate": round(oos_abstain, 4),
-            "pastoral_tp": pastoral_tp,
-            "pastoral_total": len(pastoral_recs),
-            "pastoral_fp": pastoral_fp,
-            "pastoral_accuracy": round(pastoral_acc, 4),
-            "avg_latency_ms": round(avg_latency_ms, 2),
-        },
+        "rerank_mode": effective_rerank_mode,
+        "use_reranker": effective_rerank_mode == "always",
+        "summary": _summarize_records(records),
+        "cohort_summaries": cohort_summaries,
         "misses": misses,
         "per_query": [asdict(r) for r in records],
     }
@@ -461,19 +568,49 @@ def _summarize_distribution(values: list[float]) -> dict[str, float | int | None
     }
 
 
+def _print_mode_table(title: str, rows: list[tuple[str, dict[str, Any]]]) -> None:
+    print("=" * 116)
+    print(title)
+    header = (
+        f"{'Mode':<14} | {'R@1':>6} | {'R@5':>6} | {'MRR':>6} | "
+        f"{'InConf':>6} | {'OOS Abst':>8} | {'Pastoral':>11} | {'RR Trig':>8} | {'Avg ms':>8}"
+    )
+    print(header)
+    print("-" * len(header))
+    for label, s in rows:
+        pastoral_str = f"{s['pastoral_tp']}/{s['pastoral_total']} (FP={s['pastoral_fp']})"
+        trig_pct = s.get("rerank_trigger_rate", 0.0) * 100
+        print(
+            f"{label:<14} | "
+            f"{s['recall_at_1']*100:5.1f}% | "
+            f"{s['recall_at_5']*100:5.1f}% | "
+            f"{s['mrr']:6.4f} | "
+            f"{s['in_scope_confident_rate']*100:5.1f}% | "
+            f"{s['oos_abstain_rate']*100:7.1f}% | "
+            f"{pastoral_str:>11} | "
+            f"{trig_pct:7.1f}% | "
+            f"{s['avg_latency_ms']:8.1f}"
+        )
+
+
 def print_eval_report(report: dict[str, Any]) -> None:
-    """Print clean UTF-8 comparison tables, threshold sweeps, and miss diagnostics."""
+    """Print clean UTF-8 comparison tables, cohort breakdowns, sweeps, and miss diagnostics."""
     counts = report["category_counts"]
     oos_count = counts.get("out_of_scope_unrelated", 0) + counts.get("out_of_scope_coptic", 0)
-    print("=" * 102)
+    gz_low, gz_high = report["config"].get(
+        "rerank_gray_zone",
+        [DEFAULT_RERANK_GRAY_ZONE_LOW, DEFAULT_RERANK_GRAY_ZONE_HIGH],
+    )
+    print("=" * 116)
     print(
-        f"PHASE 2 RETRIEVAL BENCHMARK | queries={report['query_count']} "
+        f"RETRIEVAL & GUARDRAIL BENCHMARK | queries={report['query_count']} "
         f"(MSA={counts.get('msa_creed', 0)}, "
         f"Egyptian={counts.get('egyptian_colloquial', 0)}, "
         f"OOS={oos_count}, Pastoral={counts.get('pastoral', 0)})"
     )
     print(
         f"Thresholds: dense={report['config']['dense_threshold']:.2f} | "
+        f"gray_zone=[{gz_low:.2f}, {gz_high:.2f}] | "
         f"reranker={report['config']['reranker_threshold']:.2f} | "
         f"E5 warm-up={report['timings']['e5_load_ms']:.0f} ms"
         + (
@@ -483,47 +620,53 @@ def print_eval_report(report: dict[str, Any]) -> None:
         )
     )
     if report["modes"]:
-        print("=" * 102)
-        header = (
-            f"{'Mode':<15} | {'R@1':>6} | {'R@5':>6} | {'MRR':>6} | "
-            f"{'MSA R@5':>7} | {'EG R@5':>6} | {'OOS Abst':>8} | {'Pastoral':>11} | {'Avg ms':>8}"
+        _print_mode_table(
+            f"FULL BENCHMARK ({report['query_count']} queries)",
+            [(m["mode_label"], m["summary"]) for m in report["modes"]],
         )
-        print(header)
-        print("-" * len(header))
+        cohort_keys = list(report["modes"][0].get("cohort_summaries", {}).keys())
+        for cohort_name in cohort_keys:
+            c_rows = [
+                (m["mode_label"], m["cohort_summaries"][cohort_name])
+                for m in report["modes"]
+                if cohort_name in m.get("cohort_summaries", {})
+            ]
+            if c_rows:
+                n_q = c_rows[0][1]["query_count"]
+                _print_mode_table(f"COHORT SUBSET: {cohort_name} ({n_q} queries)", c_rows)
 
-        for mode_res in report["modes"]:
-            s = mode_res["summary"]
-            pastoral_str = f"{s['pastoral_tp']}/{s['pastoral_total']} (FP={s['pastoral_fp']})"
+    fu = report.get("followup_routing")
+    if fu:
+        print("\n" + "=" * 116)
+        print(
+            f"FOLLOW-UP & OOS-LEAK ROUTING AUDIT: {fu['passed']}/{fu['total']} "
+            f"({fu['pass_rate']*100:.1f}%)"
+        )
+        for case in fu["cases"]:
+            tag = "OK" if case["ok"] else "FAIL"
             print(
-                f"{mode_res['mode_label']:<15} | "
-                f"{s['recall_at_1']*100:5.1f}% | "
-                f"{s['recall_at_5']*100:5.1f}% | "
-                f"{s['mrr']:6.4f} | "
-                f"{s['msa_recall_at_5']*100:6.1f}% | "
-                f"{s['egyptian_recall_at_5']*100:5.1f}% | "
-                f"{s['oos_abstain_rate']*100:7.1f}% | "
-                f"{pastoral_str:>11} | "
-                f"{s['avg_latency_ms']:8.1f}"
+                f"  [{tag}] {case['id']}: expected={case['expected_route']} "
+                f"actual={case['actual_route']} | {case['query']}"
             )
 
     # Dense cosine distributions and threshold sweep.
     cal = report.get("dense_calibration")
     if cal:
-        print("\n" + "=" * 102)
+        print("\n" + "=" * 116)
         print("DENSE COSINE SCORE DISTRIBUTION (intfloat/multilingual-e5-base)")
-        print("-" * 102)
-        print(f"  In-scope (22 queries)     : {cal['in_scope']}")
-        print(f"  OOS Unrelated (2 queries) : {cal['oos_unrelated']}")
+        print("-" * 116)
+        print(f"  In-scope ({cal['in_scope']['count']} queries)     : {cal['in_scope']}")
+        print(f"  OOS Unrelated ({cal['oos_unrelated']['count']}q)      : {cal['oos_unrelated']}")
         for q in cal["oos_unrelated_detail"]:
             print(f"      - {q['id']}: dense={q['score']:.4f} | {q['query']}")
-        print(f"  OOS Near-Miss Coptic (2q) : {cal['oos_coptic']}")
+        print(f"  OOS Near-Miss Coptic ({cal['oos_coptic']['count']}q): {cal['oos_coptic']}")
         for q in cal["oos_coptic_detail"]:
             print(f"      - {q['id']}: dense={q['score']:.4f} | {q['query']}")
 
-        print("\nDENSE THRESHOLD SWEEP (0.78 -> 0.85):")
+        print("\nDENSE THRESHOLD SWEEP (0.78 -> 0.87):")
         print(
             f"  {'Thresh':>6} | {'In-Scope Pass':>14} | {'OOS Unrel':>10} | "
-            f"{'OOS Coptic':>10} | {'All OOS':>10} | {'Bal Acc':>8}"
+            f"{'OOS Coptic':>10} | {'All OOS':>12} | {'Bal Acc':>8}"
         )
         for row in cal["sweep"]:
             in_pct = row["in_scope_rate"] * 100
@@ -533,7 +676,7 @@ def print_eval_report(report: dict[str, Any]) -> None:
                 f"{row['in_scope_pass']:2d}/{row['in_scope_total']:<2d} ({in_pct:5.1f}%) | "
                 f"{row['oos_unrelated_abstain']}/{row['oos_unrelated_total']:<8d} | "
                 f"{row['oos_coptic_abstain']}/{row['oos_coptic_total']:<8d} | "
-                f"{row['oos_abstain_total']}/{row['oos_total']} ({oos_pct:4.0f}%) | "
+                f"{row['oos_abstain_total']:2d}/{row['oos_total']:<2d} ({oos_pct:5.1f}%) | "
                 f"{row['balanced_accuracy']*100:7.1f}%"
             )
         if cal["recommended"]:
@@ -548,14 +691,14 @@ def print_eval_report(report: dict[str, Any]) -> None:
     # Optional Reranker calibration.
     if report.get("reranker_calibration"):
         rcal = report["reranker_calibration"]
-        print("\n" + "=" * 102)
+        print("\n" + "=" * 116)
         print(f"RERANKER LOGIT DISTRIBUTION ({report['config']['reranker_model']})")
-        print("-" * 102)
-        print(f"  In-scope (22 queries)     : {rcal['in_scope']}")
-        print(f"  OOS Unrelated (2 queries) : {rcal['oos_unrelated']}")
+        print("-" * 116)
+        print(f"  In-scope ({rcal['in_scope']['count']} queries)     : {rcal['in_scope']}")
+        print(f"  OOS Unrelated ({rcal['oos_unrelated']['count']}q)      : {rcal['oos_unrelated']}")
         for q in rcal["oos_unrelated_detail"]:
             print(f"      - {q['id']}: rerank={q['score']:.4f} | {q['query']}")
-        print(f"  OOS Near-Miss Coptic (2q) : {rcal['oos_coptic']}")
+        print(f"  OOS Near-Miss Coptic ({rcal['oos_coptic']['count']}q): {rcal['oos_coptic']}")
         for q in rcal["oos_coptic_detail"]:
             print(f"      - {q['id']}: rerank={q['score']:.4f} | {q['query']}")
         print("\nRERANKER THRESHOLD SWEEP:")
@@ -571,9 +714,9 @@ def print_eval_report(report: dict[str, Any]) -> None:
             )
 
     if report["modes"]:
-        print("\n" + "=" * 102)
+        print("\n" + "=" * 116)
         print("PER-QUERY MISSES & DIAGNOSTICS")
-        print("-" * 102)
+        print("-" * 116)
     for mode_res in report["modes"]:
         m = mode_res["misses"]
         print(f"[{mode_res['mode_label']}]")
@@ -684,6 +827,24 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help=f"Dense cosine threshold for report (default: {DEFAULT_DENSE_CONFIDENCE_THRESHOLD}).",
     )
     parser.add_argument(
+        "--gray-zone-low",
+        type=float,
+        default=DEFAULT_RERANK_GRAY_ZONE_LOW,
+        help=(
+            "Lower dense bound for hybrid+auto gray zone "
+            f"(default: {DEFAULT_RERANK_GRAY_ZONE_LOW})."
+        ),
+    )
+    parser.add_argument(
+        "--gray-zone-high",
+        type=float,
+        default=DEFAULT_RERANK_GRAY_ZONE_HIGH,
+        help=(
+            "Upper dense bound for hybrid+auto gray zone "
+            f"(default: {DEFAULT_RERANK_GRAY_ZONE_HIGH})."
+        ),
+    )
+    parser.add_argument(
         "--reranker-threshold",
         type=float,
         default=DEFAULT_RERANKER_CONFIDENCE_THRESHOLD,
@@ -768,6 +929,7 @@ def main(argv: list[str] | None = None) -> int:
         collection_name=args.collection,
         reranker_model=args.reranker_model,
         rerank_mode=args.rerank_mode if args.gen_only else "off",
+        rerank_gray_zone=(args.gray_zone_low, args.gray_zone_high),
         dense_confidence_threshold=args.dense_threshold,
         reranker_confidence_threshold=args.reranker_threshold,
     )
@@ -794,13 +956,14 @@ def main(argv: list[str] | None = None) -> int:
     reranker_calibration: dict[str, Any] | None = None
 
     if not args.gen_only:
-        mode_specs: list[tuple[str, RetrievalMode, bool]] = [
-            ("bm25", "bm25", False),
-            ("dense", "dense", False),
-            ("hybrid", "hybrid", False),
+        mode_specs: list[tuple[str, RetrievalMode, RerankMode]] = [
+            ("bm25", "bm25", "off"),
+            ("dense", "dense", "off"),
+            ("hybrid", "hybrid", "off"),
         ]
         if args.with_reranker:
-            mode_specs.append(("hybrid+rerank", "hybrid", True))
+            mode_specs.append(("hybrid+auto", "hybrid", "auto"))
+            mode_specs.append(("hybrid+rerank", "hybrid", "always"))
 
         mode_results = [
             evaluate_mode(
@@ -808,10 +971,10 @@ def main(argv: list[str] | None = None) -> int:
                 test_set,
                 mode_label=label,
                 mode=mode,
-                use_reranker=use_rr,
+                rerank_mode=rmode,
                 top_k=args.top_k,
             )
-            for label, mode, use_rr in mode_specs
+            for label, mode, rmode in mode_specs
         ]
 
         # Calibrate Dense cosine threshold from the hybrid run's raw dense scores.
@@ -948,6 +1111,7 @@ def main(argv: list[str] | None = None) -> int:
         "config": {
             "top_k": args.top_k,
             "dense_threshold": args.dense_threshold,
+            "rerank_gray_zone": [args.gray_zone_low, args.gray_zone_high],
             "reranker_threshold": args.reranker_threshold,
             "with_reranker": args.with_reranker,
             "reranker_model": args.reranker_model,
@@ -959,6 +1123,7 @@ def main(argv: list[str] | None = None) -> int:
             else None,
         },
         "modes": mode_results,
+        "followup_routing": evaluate_followup_routing(),
         "dense_calibration": dense_calibration,
         "reranker_calibration": reranker_calibration,
         "generation_eval": generation_eval,

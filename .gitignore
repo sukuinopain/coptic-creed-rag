@@ -3,6 +3,7 @@
 
 # Local secrets
 .env
+.streamlit/secrets.toml
 
 # Python & tool caches
 __pycache__/
@@ -10,7 +11,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Local vector store & scraped/processed data
+# Local vector store, scraped/processed data & user feedback logs
 chroma_db/
 data/raw/
 data/processed/
+data/feedback.jsonl

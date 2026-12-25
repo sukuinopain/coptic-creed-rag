@@ -39,9 +39,9 @@ DEFAULT_RERANK_TOP_N = 12
 DEFAULT_TOP_K = 5
 
 DEFAULT_DENSE_CONFIDENCE_THRESHOLD = 0.82
-DEFAULT_RERANKER_CONFIDENCE_THRESHOLD = 0.0
+DEFAULT_RERANKER_CONFIDENCE_THRESHOLD = -1.0
 DEFAULT_BM25_CONFIDENCE_THRESHOLD = 0.0
-DEFAULT_RERANK_GRAY_ZONE_LOW = 0.79
+DEFAULT_RERANK_GRAY_ZONE_LOW = 0.80
 DEFAULT_RERANK_GRAY_ZONE_HIGH = 0.85
 
 RetrievalMode = Literal["bm25", "dense", "hybrid"]
@@ -179,6 +179,7 @@ class RetrievedChunk:
     text_search: str
     rank: int
     score: float
+    topic: str = ""
     bm25_score: float | None = None
     bm25_rank: int | None = None
     dense_score: float | None = None
@@ -205,6 +206,7 @@ class RetrievalResult:
     best_bm25_score: float | None
     best_reranker_score: float | None
     latency_ms: float
+    topic_filter: str | None = None
 
 
 def load_corpus(corpus_path: Path) -> list[dict[str, Any]]:
@@ -242,6 +244,7 @@ def _build_chroma_metadata(chunk: dict[str, Any]) -> dict[str, str | int | float
         "question_number": int(q_num) if q_num is not None else -1,
         "question_title": str(chunk.get("question_title") or ""),
         "section": str(chunk.get("section") or ""),
+        "topic": str(chunk.get("topic") or ""),
         "url": str(chunk.get("url") or ""),
     }
 
@@ -307,6 +310,26 @@ class HybridRetriever:
         tokenized = [str(chunk.get("text_search") or "").split() for chunk in self.chunks]
         self._bm25: BM25Okapi | None = BM25Okapi(tokenized) if tokenized else None
 
+    @property
+    def available_topics(self) -> list[str]:
+        """Return sorted unique non-empty topic labels present in the loaded corpus."""
+        return sorted({str(c.get("topic") or "").strip() for c in self.chunks if c.get("topic")})
+
+    def get_topic_counts(self) -> dict[str, int]:
+        """Return unique document counts per doctrinal topic in the loaded corpus."""
+        docs_by_topic: dict[str, set[str]] = {}
+        for chunk in self.chunks:
+            topic = str(chunk.get("topic") or "").strip()
+            if topic:
+                docs_by_topic.setdefault(topic, set()).add(str(chunk["doc_id"]))
+        return {
+            topic: len(doc_ids)
+            for topic, doc_ids in sorted(
+                docs_by_topic.items(),
+                key=lambda kv: (-len(kv[1]), kv[0]),
+            )
+        }
+
     def _get_embedder(self) -> Embedder:
         if self._embedder is None:
             self._embedder = E5Embedder(model_name=self.embedding_model)
@@ -368,8 +391,10 @@ class HybridRetriever:
         self,
         normalized_query: str,
         limit: int,
+        *,
+        topic: str | None = None,
     ) -> list[tuple[str, float]]:
-        """Run BM25 over ``text_search``, filtering out zero-score non-matches."""
+        """Run BM25 over ``text_search``, filtering out zero-score and off-topic chunks."""
         if self._bm25 is None or not normalized_query:
             return []
         tokens = normalized_query.split()
@@ -379,6 +404,8 @@ class HybridRetriever:
         raw_scores = self._bm25.get_scores(tokens)
         scored: list[tuple[str, float]] = []
         for chunk, score in zip(self.chunks, raw_scores):
+            if topic is not None and str(chunk.get("topic") or "").strip() != topic:
+                continue
             val = float(score)
             if val > 0.0:
                 scored.append((str(chunk["chunk_id"]), val))
@@ -390,8 +417,10 @@ class HybridRetriever:
         self,
         query: str,
         limit: int,
+        *,
+        topic: str | None = None,
     ) -> list[tuple[str, float]]:
-        """Run dense E5 cosine retrieval against persistent ChromaDB."""
+        """Run dense E5 cosine retrieval against ChromaDB (with optional topic filter)."""
         collection = self._get_or_create_collection()
         count = collection.count()
         if count == 0:
@@ -400,21 +429,38 @@ class HybridRetriever:
                 "Run `python -m src.retriever --build-index` first."
             )
 
+        if topic is not None:
+            matching_count = sum(
+                1 for chunk in self.chunks if str(chunk.get("topic") or "").strip() == topic
+            )
+            if matching_count == 0:
+                return []
+            n_results = min(limit, matching_count)
+        else:
+            n_results = min(limit, count)
+
         query_vec = self._get_embedder().embed_query(query)
-        n_results = min(limit, count)
-        res = collection.query(
-            query_embeddings=[query_vec],
-            n_results=n_results,
-            include=["distances"],
-        )
+        query_kwargs: dict[str, Any] = {
+            "query_embeddings": [query_vec],
+            "n_results": n_results,
+            "include": ["distances"],
+        }
+        if topic is not None:
+            query_kwargs["where"] = {"topic": topic}
+
+        res = collection.query(**query_kwargs)
         ids = res.get("ids", [[]])[0]
         distances = res.get("distances", [[]])[0]
 
         scored: list[tuple[str, float]] = []
         for chunk_id, dist in zip(ids, distances):
-            if chunk_id in self._chunk_by_id:
-                similarity = 1.0 - float(dist)
-                scored.append((str(chunk_id), similarity))
+            raw = self._chunk_by_id.get(chunk_id)
+            if raw is None:
+                continue
+            if topic is not None and str(raw.get("topic") or "").strip() != topic:
+                continue
+            similarity = 1.0 - float(dist)
+            scored.append((str(chunk_id), similarity))
 
         scored.sort(key=lambda item: (-item[1], item[0]))
         return scored
@@ -453,8 +499,9 @@ class HybridRetriever:
         mode: RetrievalMode = "hybrid",
         use_reranker: bool | None = None,
         rerank_mode: RerankMode | None = None,
+        topic: str | None = None,
     ) -> RetrievalResult:
-        """Retrieve ranked chunks with per-stage scores and confidence gating."""
+        """Retrieve ranked chunks with per-stage scores, optional topic filter, and gating."""
         if mode not in ("bm25", "dense", "hybrid"):
             raise ValueError(f"Unsupported retrieval mode: {mode!r}")
 
@@ -462,6 +509,7 @@ class HybridRetriever:
         cleaned_query = query.strip()
         normalized_query = normalize_arabic_search(cleaned_query)
         effective_rerank_mode = self._resolve_rerank_mode(use_reranker, rerank_mode)
+        effective_topic = topic.strip() if topic and topic.strip() else None
 
         if not cleaned_query:
             threshold = self._active_threshold(mode, effective_rerank_mode == "always")
@@ -480,6 +528,7 @@ class HybridRetriever:
                 best_bm25_score=None,
                 best_reranker_score=None,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
+                topic_filter=effective_topic,
             )
 
         bm25_hits: list[tuple[str, float]] = []
@@ -487,11 +536,19 @@ class HybridRetriever:
 
         if mode in ("bm25", "hybrid"):
             bm25_limit = max(self.bm25_candidates, top_k)
-            bm25_hits = self._search_bm25(normalized_query, limit=bm25_limit)
+            bm25_hits = self._search_bm25(
+                normalized_query,
+                limit=bm25_limit,
+                topic=effective_topic,
+            )
 
         if mode in ("dense", "hybrid"):
             dense_limit = max(self.dense_candidates, top_k)
-            dense_hits = self._search_dense(cleaned_query, limit=dense_limit)
+            dense_hits = self._search_dense(
+                cleaned_query,
+                limit=dense_limit,
+                topic=effective_topic,
+            )
 
         bm25_score_map = dict(bm25_hits)
         bm25_rank_map = {cid: idx for idx, (cid, _) in enumerate(bm25_hits, start=1)}
@@ -565,6 +622,7 @@ class HybridRetriever:
                     url=str(raw["url"]),
                     book=str(raw["book"]),
                     section=str(raw["section"]),
+                    topic=str(raw.get("topic") or ""),
                     author=raw.get("author"),
                     question_number=raw.get("question_number"),
                     question_title=str(raw["question_title"]),
@@ -608,6 +666,7 @@ class HybridRetriever:
             best_bm25_score=best_bm25_score,
             best_reranker_score=best_reranker_score,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
+            topic_filter=effective_topic,
         )
 
     def _active_threshold(self, mode: RetrievalMode, use_reranker: bool) -> float:
@@ -761,6 +820,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help=f"Number of chunks to return (default: {DEFAULT_TOP_K}).",
     )
     parser.add_argument(
+        "--topic",
+        type=str,
+        default=None,
+        help="Optional doctrinal topic filter applied to both BM25 and Dense retrieval.",
+    )
+    parser.add_argument(
         "--rerank",
         action="store_true",
         help="Shorthand for --rerank-mode always.",
@@ -770,8 +835,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=("off", "auto", "always"),
         default=None,
         help=(
-            "Cross-encoder reranking policy: 'off' (fast 67ms), 'auto' (gray-zone "
-            "0.79..0.85 only), or 'always' (default: off)."
+            "Cross-encoder reranking policy: 'off' (fast), 'auto' (gray-zone "
+            "0.80..0.85 only), or 'always' (default: off)."
         ),
     )
     parser.add_argument(
@@ -834,6 +899,7 @@ def main(argv: list[str] | None = None) -> int:
             top_k=args.top_k,
             mode=args.mode,
             rerank_mode=effective_rerank_mode,
+            topic=args.topic,
         )
         print_retrieval_result(result)
 

@@ -8,9 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from src.preprocess import normalize_arabic_search
+from src.preprocess import (
+    TOPIC_INCARNATION,
+    TOPIC_SACRAMENTS,
+    TOPIC_TRADITION,
+    TOPIC_TRINITY,
+    normalize_arabic_search,
+)
 from src.retriever import (
     DEFAULT_DENSE_CONFIDENCE_THRESHOLD,
+    DEFAULT_RERANK_GRAY_ZONE_HIGH,
+    DEFAULT_RERANK_GRAY_ZONE_LOW,
+    DEFAULT_RERANKER_CONFIDENCE_THRESHOLD,
     E5Embedder,
     HybridRetriever,
     reciprocal_rank_fusion,
@@ -80,6 +89,7 @@ def _write_sample_corpus(path: Path) -> Path:
             "doc_baptism__chunk_01",
             "doc_baptism",
             22,
+            TOPIC_SACRAMENTS,
             "سر المعمودية",
             "سر المعمودية هو الولادة الجديدة من الماء والروح القدس لدخول ملكوت الله (يو 3: 5).",
         ),
@@ -87,6 +97,7 @@ def _write_sample_corpus(path: Path) -> Path:
             "doc_intercession__chunk_01",
             "doc_intercession",
             5,
+            TOPIC_TRADITION,
             "الفرق بين شفاعة المسيح وشفاعة القديسين",
             "شفاعة المسيح شفاعة كفارية وحيدة، أما شفاعة القديسين فهي شفاعة توسلية لأجلنا.",
         ),
@@ -94,6 +105,7 @@ def _write_sample_corpus(path: Path) -> Path:
             "doc_trinity__chunk_01",
             "doc_trinity",
             12,
+            TOPIC_TRINITY,
             "التثليث والتوحيد في المسيحية",
             "نؤمن بإله واحد مثلث الأقانيم: الآب والابن والروح القدس، جوهر واحد بلا شرك.",
         ),
@@ -101,6 +113,7 @@ def _write_sample_corpus(path: Path) -> Path:
             "doc_icons__chunk_01",
             "doc_icons",
             11,
+            TOPIC_TRADITION,
             "إكرام الصور والأيقونات",
             "الكنيسة القبطية تكرم الصور والأيقونات إكرامًا لأصحابها ولا تعبد الصور أبدًا.",
         ),
@@ -108,13 +121,14 @@ def _write_sample_corpus(path: Path) -> Path:
             "doc_incarnation__chunk_01",
             "doc_incarnation",
             17,
+            TOPIC_INCARNATION,
             "التجسد الإلهي واللاهوت والناسوت",
             "المسيح أخذ ناسوتًا كاملًا متحدًا باللاهوت، والذي ذاق الموت على الصليب هو الناسوت.",
         ),
     ]
 
     with path.open("w", encoding="utf-8") as fh:
-        for cid, did, qn, title, body in entries:
+        for cid, did, qn, topic, title, body in entries:
             display = f"{title}\n\n{body}"
             record = {
                 "chunk_id": cid,
@@ -124,6 +138,7 @@ def _write_sample_corpus(path: Path) -> Path:
                 "url": f"https://st-takla.org/{did}.html",
                 "book": "سنوات مع إيميلات الناس! (موقع الأنبا تكلا هيمانوت)",
                 "section": "أسئلة اللاهوت والإيمان والعقيدة",
+                "topic": topic,
                 "author": None,
                 "question_number": qn,
                 "question_title": title,
@@ -254,6 +269,9 @@ def test_hybrid_retriever_modes_confidence_gate_and_lazy_reranker(tmp_path: Path
 
 def test_calibrated_default_threshold_and_auto_gray_zone_reranking(tmp_path: Path) -> None:
     assert DEFAULT_DENSE_CONFIDENCE_THRESHOLD == pytest.approx(0.82)
+    assert DEFAULT_RERANKER_CONFIDENCE_THRESHOLD == pytest.approx(-1.0)
+    assert DEFAULT_RERANK_GRAY_ZONE_LOW == pytest.approx(0.80)
+    assert DEFAULT_RERANK_GRAY_ZONE_HIGH == pytest.approx(0.85)
 
     corpus_path = _write_sample_corpus(tmp_path / "corpus.jsonl")
     chroma_dir = tmp_path / "chroma_db"
@@ -279,7 +297,6 @@ def test_calibrated_default_threshold_and_auto_gray_zone_reranking(tmp_path: Pat
         corpus_path=corpus_path,
         chroma_dir=chroma_dir,
         rerank_mode="auto",
-        rerank_gray_zone=(0.79, 0.85),
         embedder=embedder,
         reranker=reranker,
     )
@@ -293,14 +310,14 @@ def test_calibrated_default_threshold_and_auto_gray_zone_reranking(tmp_path: Pat
     assert high_res.is_confident is True
     assert len(reranker.calls) == 0
 
-    # 2. Clear out-of-scope (< 0.79): skips reranker (fast path) and abstains.
+    # 2. Clear out-of-scope (< 0.80): skips reranker (fast path) and abstains.
     embedder.target_cos = 0.74
     low_res = retriever.search("الكشري المصري", mode="hybrid", top_k=3)
     assert low_res.reranked is False
     assert low_res.is_confident is False
     assert len(reranker.calls) == 0
 
-    # 3. Gray-zone (0.79 <= 0.82 <= 0.85): triggers reranker and abstains on negative logit (-2.5).
+    # 3. Gray-zone (0.80 <= 0.82 <= 0.85): triggers reranker and abstains on logit (-2.5 < -1.0).
     embedder.target_cos = 0.82
     gray_oos = retriever.search("الصوم الكبير والبصخة", mode="hybrid", top_k=3)
     assert gray_oos.reranked is True
@@ -308,11 +325,55 @@ def test_calibrated_default_threshold_and_auto_gray_zone_reranking(tmp_path: Pat
     assert "reranker(auto)=" in gray_oos.confidence_reason
     assert len(reranker.calls) == 1
 
-    # 4. Gray-zone with positive reranker logit (+2.5): triggers reranker and passes!
-    reranker.high_score = 2.5
+    # 4. Gray-zone with colloquial in-scope logit (-0.40 >= -1.0): triggers reranker and passes!
+    reranker.high_score = -0.40
     embedder.target_cos = 0.83
     gray_ok = retriever.search("صور القديسين والايقونات", mode="hybrid", top_k=3)
     assert gray_ok.reranked is True
     assert gray_ok.is_confident is True
     assert gray_ok.chunks[0].chunk_id == "doc_icons__chunk_01"
     assert len(reranker.calls) == 2
+
+
+def test_topic_filter_applies_consistently_to_bm25_dense_and_hybrid(tmp_path: Path) -> None:
+    corpus_path = _write_sample_corpus(tmp_path / "corpus.jsonl")
+    chroma_dir = tmp_path / "chroma_db"
+    retriever = HybridRetriever(
+        corpus_path=corpus_path,
+        chroma_dir=chroma_dir,
+        dense_confidence_threshold=0.5,
+        embedder=FakeEmbedder(),
+    )
+    retriever.build_index(rebuild=True)
+
+    assert retriever.get_topic_counts()[TOPIC_TRADITION] == 2
+    assert TOPIC_SACRAMENTS in retriever.available_topics
+
+    # Query mentions Trinity + Baptism, filtered strictly to Sacraments -> NEVER leaks Trinity.
+    for mode in ("bm25", "dense", "hybrid"):
+        res = retriever.search(
+            "التثليث والأقانيم وسر المعمودية والروح",
+            mode=mode,  # type: ignore[arg-type]
+            top_k=5,
+            topic=TOPIC_SACRAMENTS,
+        )
+        assert res.topic_filter == TOPIC_SACRAMENTS
+        assert len(res.chunks) == 1
+        assert all(c.topic == TOPIC_SACRAMENTS for c in res.chunks)
+        assert res.chunks[0].chunk_id == "doc_baptism__chunk_01"
+
+    # Filtering to Tradition returns only Tradition docs (max 2).
+    trad_res = retriever.search(
+        "شفاعة القديسين والصور",
+        mode="hybrid",
+        top_k=5,
+        topic=TOPIC_TRADITION,
+    )
+    assert 1 <= len(trad_res.chunks) <= 2
+    assert all(c.topic == TOPIC_TRADITION for c in trad_res.chunks)
+
+    # Filtering by a topic with zero matching chunks returns empty cleanly (no ChromaDB error).
+    empty_topic = retriever.search("التثليث", mode="hybrid", top_k=5, topic="موضوع غير موجود")
+    assert empty_topic.chunks == []
+    assert empty_topic.is_confident is False
+    assert empty_topic.topic_filter == "موضوع غير موجود"

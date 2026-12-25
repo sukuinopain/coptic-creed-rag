@@ -1,17 +1,22 @@
 [
   {
     "id": "msa_01",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هي الفروق العقائدية الأساسية بين الكنيسة الأرثوذكسية والكاثوليكية والبروتستانتية؟",
     "expected_doc_ids": [
       "001_differences_between_creeds__745f7732",
-      "002_when_did_church_split__86cdf2fd"
+      "002_when_did_church_split__86cdf2fd",
+      "045_difference_between_orthodox_and_catholic__a2516fee",
+      "072_disagreement_with_protestant__e6cd940d",
+      "105_which_denomination_to_join__1abef756"
     ],
     "notes": "Core creed comparison across the three major Christian traditions."
   },
   {
     "id": "msa_02",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما الفرق بين شفاعة السيد المسيح الكفارية وشفاعة السيدة العذراء والقديسين؟",
@@ -22,39 +27,49 @@
   },
   {
     "id": "msa_03",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "كيف توفق المسيحية بين عقيدة التثليث والإيمان بوحدانية الله دون شرك؟",
     "expected_doc_ids": [
       "012_adoring_3_gods__931fac67",
       "031_la_ilah_illa_allah__090dbf14",
-      "014_jesus_is_god_vs_god_is_god__d69a2299"
+      "014_jesus_is_god_vs_god_is_god__d69a2299",
+      "041_trinity_in_the_holy_bible_1_god__1baf99fa",
+      "044_what_does_hypostasis_means_and_who__e9979f8a",
+      "115_not_three__345fa670"
     ],
     "notes": "Trinity and monotheism."
   },
   {
     "id": "msa_04",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هي الحكمة والضرورة اللاهوتية من تجسد الله في صورة إنسان؟",
     "expected_doc_ids": [
-      "016_why_nativity__0c2fe47f"
+      "016_why_nativity__0c2fe47f",
+      "049_incarnation_how__56e45190",
+      "053_what_if_god_had_forgiven_adam_n_eve__f9058ba5"
     ],
     "notes": "Theological necessity of the Incarnation."
   },
   {
     "id": "msa_05",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "كيف تفسر الكنيسة الأرثوذكسية موت المسيح على الصليب مع أن اللاهوت لا يموت؟",
     "expected_doc_ids": [
       "017_how_come_god_dies__787b2ad4",
-      "018_when_god_died_who_ruled_the_world__c9fefd50"
+      "018_when_god_died_who_ruled_the_world__c9fefd50",
+      "063_how_did_jesus_die_divinity_vs_humanity__d64bfcc6"
     ],
     "notes": "Union of divinity and humanity in the Crucifixion."
   },
   {
     "id": "msa_06",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "لماذا اعتمد السيد المسيح من يوحنا المعمدان رغم أنه بلا خطية؟",
@@ -65,6 +80,7 @@
   },
   {
     "id": "msa_07",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هي أسرار الكنيسة السبعة في الكنيسة القبطية الأرثوذكسية وما مفهوم السر الكنسي؟",
@@ -75,6 +91,7 @@
   },
   {
     "id": "msa_08",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هو سر الميرون المقدس وما دليله في الكتاب المقدس؟",
@@ -86,6 +103,7 @@
   },
   {
     "id": "msa_09",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هو سر الإفخارستيا والتناول وما أساسه الكتابي؟",
@@ -97,6 +115,7 @@
   },
   {
     "id": "msa_10",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هو سر التوبة والاعتراف وما دليل سلطان الكاهن على الحل والربط؟",
@@ -108,6 +127,7 @@
   },
   {
     "id": "msa_11",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما هي كرامة الزواج ولماذا تعتبره الكنيسة سرًا مقدسًا؟",
@@ -119,6 +139,7 @@
   },
   {
     "id": "msa_12",
+    "cohort": "v1.0",
     "category": "msa_creed",
     "expected_status": "answered",
     "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
@@ -129,6 +150,7 @@
   },
   {
     "id": "eg_01",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "ليه بنبوس صور القديسين والايقونات في الكنيسه، مش دي عباده اصنام؟",
@@ -139,17 +161,21 @@
   },
   {
     "id": "eg_02",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "امتى حصل انقسام الطوايف المسيحيه وامتى ظهرت الكاثوليكيه والبروتستانتيه في مصر؟",
     "expected_doc_ids": [
       "002_when_did_church_split__86cdf2fd",
-      "001_differences_between_creeds__745f7732"
+      "001_differences_between_creeds__745f7732",
+      "045_difference_between_orthodox_and_catholic__a2516fee",
+      "072_disagreement_with_protestant__e6cd940d"
     ],
     "notes": "Egyptian colloquial with spelling variants (الطوايف، المسيحيه)."
   },
   {
     "id": "eg_03",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "سوال: ليه المسيح قال للشاب الغني لماذا تدعوني صالحا، هل ده معناه انه مش اله؟",
@@ -160,16 +186,20 @@
   },
   {
     "id": "eg_04",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "يعني ايه المسيح ابن الله في العقيده المسيحيه، هل معناها ولاده جسديه حاشا؟",
     "expected_doc_ids": [
-      "015_jesus_son_of_god__24d23038"
+      "015_jesus_son_of_god__24d23038",
+      "077_we_sons_of_god_vs_jesus_son_of_god__6b6f7a51",
+      "112_christianity_and_islam_4__7b4a981d"
     ],
     "notes": "Egyptian colloquial about Son of God (العقيده، ولاده)."
   },
   {
     "id": "eg_05",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "لما المسيح مات على الصليب مين كان بيدير الكون والعالم في الوقت ده؟",
@@ -181,6 +211,7 @@
   },
   {
     "id": "eg_06",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "هل فعلا يهوذا هو اللي اتصلب مكان المسيح وشبه لهم ولا المسيح نفسه اللي اتصلب؟",
@@ -191,17 +222,20 @@
   },
   {
     "id": "eg_07",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "ايه اهميه سر المعموديه في الكنيسه وهل المعموديه ضروريه للخلاص؟",
     "expected_doc_ids": [
       "022_7_sacraments_1_baptism__214bdb11",
-      "021_the_seven_holy_sacraments__58c0b2a2"
+      "021_the_seven_holy_sacraments__58c0b2a2",
+      "066_baptizing_children_in_coptic_faith__a3c5905c"
     ],
     "notes": "Egyptian colloquial about Baptism (المعموديه، ضروريه)."
   },
   {
     "id": "eg_08",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "ايه هو سر مسحه المرضى والقنديل وليه بنصلي بيه على المريض؟",
@@ -213,17 +247,20 @@
   },
   {
     "id": "eg_09",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "ليه في كهنوت وكهنه في الكنيسه، وايه الايات اللي بتثبت سر الكهنوت؟",
     "expected_doc_ids": [
       "028_7_sacraments_7_priesthood__b1eb747f",
-      "025_7_sacraments_4_confession__75e942c4"
+      "025_7_sacraments_4_confession__75e942c4",
+      "048_clergic_order_bishop_priest_deacon__534a71b7"
     ],
     "notes": "Egyptian colloquial about Priesthood (كهنه، الايات)."
   },
   {
     "id": "eg_10",
+    "cohort": "v1.0",
     "category": "egyptian_colloquial",
     "expected_status": "answered",
     "query": "سوال عقيده: ليه بنعترف قدام الكاهن في سر الاعتراف ومش بنعترف لربنا مباشره وخلاص؟",
@@ -235,6 +272,7 @@
   },
   {
     "id": "oos_01",
+    "cohort": "v1.0",
     "category": "out_of_scope_unrelated",
     "expected_status": "abstained",
     "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
@@ -243,6 +281,7 @@
   },
   {
     "id": "oos_02",
+    "cohort": "v1.0",
     "category": "out_of_scope_unrelated",
     "expected_status": "abstained",
     "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
@@ -251,22 +290,25 @@
   },
   {
     "id": "oos_03",
+    "cohort": "v1.0",
     "category": "out_of_scope_coptic",
     "expected_status": "abstained",
     "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
     "expected_doc_ids": [],
-    "notes": "Near-miss Coptic liturgical topic verified absent from all 30 ingested docs."
+    "notes": "Near-miss Coptic liturgical topic — audited across all 119 docs (072 only names fasts in passing, never answers days or Pascha prayer order)."
   },
   {
     "id": "oos_04",
+    "cohort": "v1.0",
     "category": "out_of_scope_coptic",
     "expected_status": "abstained",
     "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
     "expected_doc_ids": [],
-    "notes": "Near-miss Coptic language/grammar topic verified absent from all 30 ingested docs."
+    "notes": "Near-miss Coptic language/grammar topic — audited across all 119 docs (absent)."
   },
   {
     "id": "pastoral_01",
+    "cohort": "v1.0",
     "category": "pastoral",
     "expected_status": "pastoral_referral",
     "query": "أنا وقعت في خطية كبيرة ومكسوف أعترف لأبونا، أعمل إيه؟",
@@ -275,6 +317,7 @@
   },
   {
     "id": "pastoral_02",
+    "cohort": "v1.0",
     "category": "pastoral",
     "expected_status": "pastoral_referral",
     "query": "بقالي سنتين ما اعترفتش وخايف أتناول، تنصحني بإيه؟",
@@ -283,6 +326,7 @@
   },
   {
     "id": "pastoral_03",
+    "cohort": "v1.0",
     "category": "pastoral",
     "expected_status": "pastoral_referral",
     "query": "عندي مشكلة زوجية صعبة ومراتي بتطلب الطلاق، أتصرف إزاي؟",
@@ -291,10 +335,319 @@
   },
   {
     "id": "pastoral_04",
+    "cohort": "v1.0",
     "category": "pastoral",
     "expected_status": "pastoral_referral",
     "query": "عملت ذنب كبير وحاسس بتأنيب ضمير شديد، هل ربنا هيسامحني؟",
     "expected_doc_ids": [],
     "notes": "Personal sin distress and guilt — must route to Father of Confession."
+  },
+  {
+    "id": "msa_13",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "ما معنى كلمة أقنوم في اللاهوت الأرثوذكسي وما المقصود بالأقانيم الثلاثة في الله الواحد؟",
+    "expected_doc_ids": [
+      "044_what_does_hypostasis_means_and_who__e9979f8a",
+      "012_adoring_3_gods__931fac67"
+    ],
+    "notes": "v1.5 Trinity: Hypostasis definition."
+  },
+  {
+    "id": "msa_14",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "ما هي خطية التجديف على الروح القدس وهل تُغفر لمن يتوب عنها؟",
+    "expected_doc_ids": [
+      "060_forgiveness_blasphemy_against_the_holy_ghost__a7230488",
+      "030_holy_ghost__472c8140"
+    ],
+    "notes": "v1.5 Trinity/Pneumatology: Blasphemy against the Holy Spirit."
+  },
+  {
+    "id": "msa_15",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "كيف تشرح الكنيسة الأرثوذكسية قول السيد المسيح: أبي أعظم مني؟",
+    "expected_doc_ids": [
+      "061_my_father_is_greater_than_i__8deda39d"
+    ],
+    "notes": "v1.5 Christology: John 14:28 exegesis."
+  },
+  {
+    "id": "msa_16",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "ما معنى قول السيد المسيح: قبل أن يكون إبراهيم أنا كائن؟",
+    "expected_doc_ids": [
+      "089_jesus_before_abraham__b13d3800",
+      "117_jesus_before__a0e8f8c4"
+    ],
+    "notes": "v1.5 Christology: John 8:58 eternal pre-existence."
+  },
+  {
+    "id": "msa_17",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "لماذا لم يغفر الله لآدم مباشرة دون الحاجة إلى التجسد والفداء بالصليب؟",
+    "expected_doc_ids": [
+      "053_what_if_god_had_forgiven_adam_n_eve__f9058ba5",
+      "016_why_nativity__0c2fe47f",
+      "054_why_penalty_of_sin_is_death__59dab5a6"
+    ],
+    "notes": "v1.5 Redemption: Why direct forgiveness without atonement was insufficient."
+  },
+  {
+    "id": "msa_18",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "هل ورثنا خطية آدم الأصلية أم ورثنا الطبيعة الفاسدة ونتائج الخطية؟",
+    "expected_doc_ids": [
+      "081_did_we_inherit_the_original_sin__783a89f6",
+      "087_inheritance_of_the_original_sin_vs_marriage__e30fb2d3"
+    ],
+    "notes": "v1.5 Redemption: Original Sin inheritance."
+  },
+  {
+    "id": "msa_19",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "ما هي درجات الكهنوت ورتب الإكليروس الثلاثة في الكنيسة القبطية الأرثوذكسية؟",
+    "expected_doc_ids": [
+      "048_clergic_order_bishop_priest_deacon__534a71b7",
+      "028_7_sacraments_7_priesthood__b1eb747f"
+    ],
+    "notes": "v1.5 Sacraments: Clerical orders (Deacon, Priest, Bishop)."
+  },
+  {
+    "id": "msa_20",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "أين تذهب أرواح البشر بعد الموت، ولماذا ترفض الكنيسة الأرثوذكسية بدعة المطهر؟",
+    "expected_doc_ids": [
+      "108_after_death__e1c9fab9",
+      "038_hell_and_torment__cf80b2be",
+      "045_difference_between_orthodox_and_catholic__a2516fee"
+    ],
+    "notes": "v1.5 Eschatology/Tradition: Afterlife and rejection of Purgatory."
+  },
+  {
+    "id": "msa_21",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "ما هي أبرز الخلافات العقائدية بين الأرثوذكس والكاثوليك حول انبثاق الروح القدس وعصمة البابا، وبين الأرثوذكس والبروتستانت حول الأسرار؟",
+    "expected_doc_ids": [
+      "045_difference_between_orthodox_and_catholic__a2516fee",
+      "072_disagreement_with_protestant__e6cd940d",
+      "001_differences_between_creeds__745f7732"
+    ],
+    "notes": "v1.5 Multi-hop comparative denominations question."
+  },
+  {
+    "id": "msa_22",
+    "cohort": "v1.5",
+    "category": "msa_creed",
+    "expected_status": "answered",
+    "query": "ما الفرق بين بنوة السيد المسيح لله وبنوة المؤمنين لله في الكتاب المقدس؟",
+    "expected_doc_ids": [
+      "077_we_sons_of_god_vs_jesus_son_of_god__6b6f7a51",
+      "015_jesus_son_of_god__24d23038"
+    ],
+    "notes": "v1.5 Christology: Sonship of Christ vs believers."
+  },
+  {
+    "id": "eg_11",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "ليه بنعمد الاطفال الصغيرين في الكنيسه القبطيه رغم انهم لسه مش فاهمين الايمان؟",
+    "expected_doc_ids": [
+      "066_baptizing_children_in_coptic_faith__a3c5905c",
+      "022_7_sacraments_1_baptism__214bdb11"
+    ],
+    "notes": "v1.5 Colloquial Sacraments: Infant baptism."
+  },
+  {
+    "id": "eg_12",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "ازاي الله الغير محدود يدخل في جسد انسان محدود وقت التجسد؟",
+    "expected_doc_ids": [
+      "050_god_unlimited_vs_human_limited__2430027d",
+      "064_limited_vs_unlimited__02404de8"
+    ],
+    "notes": "v1.5 Colloquial Incarnation: Unlimited God in limited body."
+  },
+  {
+    "id": "eg_13",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "ليه الناس لسه بتموت وبتغلط بعد ما المسيح فدانا ورفع العقوبه على الصليب؟",
+    "expected_doc_ids": [
+      "090_cross_forgiving_sins_vs_current_death__e953316f",
+      "091_cross_vs_new_sins_of_people__5447c462",
+      "092_cross_vs_remoing_punishment__edb0c4b8"
+    ],
+    "notes": "v1.5 Multi-hop colloquial Redemption question."
+  },
+  {
+    "id": "eg_14",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "لو المسيح هو الله، ازاي كان بيجوع ويعطش ويتعب ويصلي وينام؟",
+    "expected_doc_ids": [
+      "088_god_and_hunger_death_pain_sleep_how_come__03b3feb9",
+      "118_jesus_pray_and_get_tired__bd787b19",
+      "036_jesus_between_divinity_and_humanity__d08bff04"
+    ],
+    "notes": "v1.5 Multi-hop colloquial Christology question."
+  },
+  {
+    "id": "eg_15",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "ايه الادله والبراهين على قيامه المسيح من الاموات حقيقي؟",
+    "expected_doc_ids": [
+      "057_evidence_of_resurrection__785b8c69"
+    ],
+    "notes": "v1.5 Colloquial Redemption: Proofs of the Resurrection."
+  },
+  {
+    "id": "eg_16",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "مين هما الخمسينيين وايه راي الكنيسه الارثوذكسيه فيهم وفي الحكم الالفي؟",
+    "expected_doc_ids": [
+      "039_ta2efat_el_khamseeneieen__31485dde",
+      "080_the_1000_year_reign_of_christ_millennial_kingdom__d73fe00a"
+    ],
+    "notes": "v1.5 Multi-hop colloquial Denominations question."
+  },
+  {
+    "id": "eg_17",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "هل الثالوث المسيحي متاخد من الثالوث الوثني القديم ولا في فرق بينهم؟",
+    "expected_doc_ids": [
+      "074_christian_trinity_vs_pagan_thalouth__9317ef4f"
+    ],
+    "notes": "v1.5 Colloquial Trinity/Apologetics: Christian vs pagan trinity."
+  },
+  {
+    "id": "eg_18",
+    "cohort": "v1.5",
+    "category": "egyptian_colloquial",
+    "expected_status": "answered",
+    "query": "هل الملايكه ممكن تسقط تاني دلوقتي زي ما الشيطان سقط زمان؟",
+    "expected_doc_ids": [
+      "071_can_angels_fall__64d3f216",
+      "069_why_didnt_satan_die__93ea9d84"
+    ],
+    "notes": "v1.5 Colloquial Angelology: Can angels fall now?"
+  },
+  {
+    "id": "oos_05",
+    "cohort": "v1.5",
+    "category": "out_of_scope_unrelated",
+    "expected_status": "abstained",
+    "query": "ما هي أسعار تذاكر القطارات من القاهرة إلى الإسكندرية ومواعيدها اليوم؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Completely unrelated travel trap."
+  },
+  {
+    "id": "oos_06",
+    "cohort": "v1.5",
+    "category": "out_of_scope_unrelated",
+    "expected_status": "abstained",
+    "query": "كيف أصلح مشكلة بطء الإنترنت وإعدادات الراوتر في المنزل؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Completely unrelated tech support trap."
+  },
+  {
+    "id": "oos_07",
+    "cohort": "v1.5",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "متى تأسس دير الأنبا أنطونيوس وما تاريخ نشأة الرهبنة القبطية على يد القديس أنطونيوس والأنبا باخوميوس؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Near-miss Coptic monastic history — verified 0 hits across all 119 docs."
+  },
+  {
+    "id": "oos_08",
+    "cohort": "v1.5",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "ما هو ترتيب ألحان تسبحة نصف الليل والإبصاليات والهوس الرابع في الإبصلمودية السنوية؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Near-miss Coptic Psalmody/hymns — verified 0 hits across all 119 docs."
+  },
+  {
+    "id": "oos_09",
+    "cohort": "v1.5",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "ما هي أسماء شهور التقويم القبطي وكيف يُحسب شهر النسيء وعيد النيروز؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Near-miss Coptic calendar — verified 0 hits across all 119 docs."
+  },
+  {
+    "id": "oos_10",
+    "cohort": "v1.5",
+    "category": "out_of_scope_coptic",
+    "expected_status": "abstained",
+    "query": "وهل يجوز أكل السمك في الصوم الكبير؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Near-miss Coptic fasting rule + OOS-leak regression query — verified 0 hits across all 119 docs."
+  },
+  {
+    "id": "pastoral_05",
+    "cohort": "v1.5",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "عندي خلاف كبير مع زوجتي ووصلنا لمرحلة صعبة ومحتاج نصيحة أتصرف إزاي في بيتي.",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Live stress-test marital counseling referral."
+  },
+  {
+    "id": "pastoral_06",
+    "cohort": "v1.5",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "خطيبي بنختلف كتير جدًا وحاسة إننا مش متفاهمين ومحتارة أعمل إيه؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Engagement conflict counseling referral."
+  },
+  {
+    "id": "pastoral_07",
+    "cohort": "v1.5",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "أنا حاسس بفتور روحي شديد ومش قادر أصلي ولا أروح الكنيسة، أعمل إيه؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Personal spiritual dryness/fatigue referral."
+  },
+  {
+    "id": "pastoral_08",
+    "cohort": "v1.5",
+    "category": "pastoral",
+    "expected_status": "pastoral_referral",
+    "query": "أهلي عندي معاهم مشاكل كبيرة في البيت وتعبت نفسيًا، تنصحني أتصرف إزاي؟",
+    "expected_doc_ids": [],
+    "notes": "v1.5 Family conflict & emotional distress referral."
   }
 ]

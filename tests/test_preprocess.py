@@ -7,7 +7,17 @@ import re
 from pathlib import Path
 
 from src.preprocess import (
+    TOPIC_APOLOGETICS,
+    TOPIC_DENOMINATIONS,
+    TOPIC_GENERAL,
+    TOPIC_INCARNATION,
+    TOPIC_REDEMPTION,
+    TOPIC_SACRAMENTS,
+    TOPIC_TRADITION,
+    TOPIC_TRINITY,
+    VALID_TOPICS,
     chunk_record,
+    classify_topic,
     clean_display_text,
     extract_trailing_overlap,
     normalize_arabic_search,
@@ -24,6 +34,7 @@ EXPECTED_SCHEMA_KEYS = {
     "url",
     "book",
     "section",
+    "topic",
     "author",
     "question_number",
     "question_title",
@@ -267,4 +278,45 @@ def test_preprocess_corpus_writes_valid_utf8_jsonl_schema(tmp_path: Path) -> Non
     assert row["total_chunks"] == 1
     assert row["references"] == ["كتاب اللاهوت المقارن"]
     assert row["word_count"] == len(row["text_display"].split())
+    assert row["topic"] in VALID_TOPICS
     assert strip_site_plugs(row["text_display"]) == row["text_display"]
+
+
+def test_classify_topic_covers_doctrinal_categories_and_disambiguation() -> None:
+    assert classify_topic("ما هو سر المعمودية؟", "أهمية سر المعمودية") == TOPIC_SACRAMENTS
+    assert (
+        classify_topic("لماذا احتاج المسيح للمعمودية؟", "هل تعمد من يوحنا المعمدان؟")
+        == TOPIC_INCARNATION
+    )
+    assert classify_topic("معنى كلمة أقنوم والثالوث القدوس") == TOPIC_TRINITY
+    assert classify_topic("رسم الثالوث القدوس") == TOPIC_TRINITY
+    assert classify_topic("كيف مات المسيح على الصليب للفداء؟") == TOPIC_REDEMPTION
+    assert classify_topic("هل صلب يهوذا بدلًا من المسيح؟") == TOPIC_REDEMPTION
+    assert (
+        classify_topic("الاختلافات بين الطوائف المسيحية الأرثوذكسية والكاثوليكية")
+        == TOPIC_DENOMINATIONS
+    )
+    assert classify_topic("الفرق بين شفاعة المسيح وشفاعة القديسين") == TOPIC_TRADITION
+    assert classify_topic("القرآن والمسيحية وحرية الأديان") == TOPIC_APOLOGETICS
+    assert classify_topic("سؤال عام غير مصنف", "نص قصير") == TOPIC_GENERAL
+
+
+def test_long_question_header_capped_and_extra_site_plugs_stripped() -> None:
+    long_q = " ".join(f"كلمة{i}" for i in range(250))
+    long_a = "\n\n".join(
+        " ".join(f"إجابة{p}_{w}" for w in range(90)) for p in range(5)
+    )
+    rec = _make_record(question_text=long_q, answer_text=long_a)
+    chunks = chunk_record(rec)
+    assert len(chunks) >= 2
+    assert chunks[0].word_count <= 430
+    assert "..." in chunks[0].text_display
+
+    plug_sample = (
+        'آية الإنجيل (يو 3: 13) (نص الإنجيل موجود هنا بموقع الأنبا تكلا)، '
+        "وقد تحدثنا عن هذا الموضوع هنا في موقع الأنبا تكلاهيمانوت في أقسام أخرى.\n\n"
+        "(*) المصدر: من مقالات وأبحاث موقع الأنبا تكلاهيمانوت"
+    )
+    cleaned = clean_display_text(plug_sample)
+    assert "موقع الأنبا تكلا" not in cleaned
+    assert "(يو 3: 13)" in cleaned

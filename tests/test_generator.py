@@ -19,6 +19,8 @@ from src.generator import (
     deduplicate_sources,
     is_clarification_followup,
     is_pastoral_query,
+    is_topical_followup,
+    requests_egyptian_colloquial,
     resolve_gemini_vertex_mode,
     validate_and_remap_citations,
 )
@@ -32,11 +34,13 @@ class FakeLLMClient:
         self,
         payload: dict[str, Any] | None = None,
         *,
+        payloads: list[dict[str, Any]] | None = None,
         error: Exception | None = None,
         provider: str = "mock",
         model: str = "mock-model-v1",
     ) -> None:
         self.payload = payload or {}
+        self.payloads = list(payloads) if payloads is not None else []
         self.error = error
         self.provider = provider
         self.model = model
@@ -53,6 +57,9 @@ class FakeLLMClient:
         self.calls.append((system_prompt, user_prompt, response_schema))
         if self.error is not None:
             raise self.error
+        if self.payloads:
+            idx = min(len(self.calls) - 1, len(self.payloads) - 1)
+            return dict(self.payloads[idx])
         return dict(self.payload)
 
 
@@ -475,3 +482,259 @@ def test_system_prompt_enforces_anti_shoehorning_and_theological_fidelity() -> N
     assert "داود الملك" in SYSTEM_PROMPT
     assert "ناثان النبي" in SYSTEM_PROMPT
     assert "المتجسد" in SYSTEM_PROMPT
+
+
+def test_verifier_single_retry_recovers_and_fallback_strips() -> None:
+    chunks = [
+        _make_chunk(
+            chunk_id="025__chunk_01",
+            doc_id="025_confession",
+            chunk_index=1,
+            total_chunks=1,
+            question_title="سر التوبة والاعتراف",
+            text_display="قال الرب لتلاميذه: اقبلوا الروح القدس (يو 20: 21-23).",
+            url="https://st-takla.org/025.html",
+        )
+    ]
+    ret = FakeRetriever(_make_retrieval_result(query="ما هو سر الاعتراف؟", chunks=chunks))
+
+    # 1. Retry-recovers path: 1st call hallucinates (يو 3: 16) + typo; 2nd call fixes it.
+    recover_llm = FakeLLMClient(
+        payloads=[
+            {
+                "status": "answered",
+                "answer": "يعترف الإنسان أمام الآب الكاهن (يو 3: 16) [1].",
+                "cited_source_ids": [1],
+            },
+            {
+                "status": "answered",
+                "answer": "يعترف الإنسان أمام الآب الكاهن كما قال الرب (يو 20: 22) [1].",
+                "cited_source_ids": [1],
+            },
+        ]
+    )
+    res_ok = GroundedGenerator(retriever=ret, llm_client=recover_llm).answer("ما هو سر الاعتراف؟")
+    assert len(recover_llm.calls) == 2
+    assert "يو 3: 16" in recover_llm.calls[1][1]  # Retry prompt named the exact ungrounded ref.
+    assert res_ok.status == "answered"
+    assert res_ok.verification is not None
+    assert res_ok.verification.passed is True
+    assert res_ok.verification.retried is True
+    assert "الأب الكاهن" in res_ok.answer
+    assert "الآب الكاهن" not in res_ok.answer
+    assert "(يو 20: 22)" in res_ok.answer
+
+    # 2. Retry-still-fails fallback path: strips ungrounded verse, passed=False, max 1 retry.
+    fail_llm = FakeLLMClient(
+        payloads=[
+            {
+                "status": "answered",
+                "answer": "سر التوبة مقدس (يو 3: 16) [1].",
+                "cited_source_ids": [1],
+            },
+            {
+                "status": "answered",
+                "answer": "سر التوبة مقدس (مت 99: 99) و(يو 20: 22) [1].",
+                "cited_source_ids": [1],
+            },
+        ]
+    )
+    res_fb = GroundedGenerator(retriever=ret, llm_client=fail_llm).answer("ما هو سر الاعتراف؟")
+    assert len(fail_llm.calls) == 2  # Never more than 1 retry.
+    assert res_fb.status == "answered"
+    assert res_fb.verification is not None
+    assert res_fb.verification.passed is False
+    assert res_fb.verification.retried is True
+    assert "مت 99: 99" in res_fb.verification.ungrounded_verses
+    assert "مت 99: 99" not in res_fb.answer  # Deterministically stripped!
+    assert "(يو 20: 22)" in res_fb.answer
+    assert res_fb.verification.warnings
+
+
+def test_anti_parroting_simplification_levels_and_pushback() -> None:
+    assert is_clarification_followup("تبسط الموضوع اكتر؟") is True
+    assert is_clarification_followup("فيه ابسط؟") is True
+    assert is_clarification_followup("بس انت بعت نفس الرساله") is True
+    assert is_clarification_followup("عيدها بطريقة تانية باختصار شديد") is True
+
+    chunks = [
+        _make_chunk(
+            chunk_id="011__chunk_01",
+            doc_id="011_adoring_pictures",
+            chunk_index=1,
+            total_chunks=1,
+            question_title="الصور في المسيحية",
+            text_display="نحن لا نعبد الصور ولكننا نكرم أصحابها.",
+            url="https://st-takla.org/011.html",
+        )
+    ]
+    low_ret = FakeRetriever(_make_retrieval_result(query="...", chunks=[], is_confident=False))
+    llm = FakeLLMClient(
+        payload={
+            "status": "answered",
+            "answer": "باختصار شديد: نحن نكرم أصحاب الصور فقط ولا نعبدها [1].",
+            "cited_source_ids": [1],
+        }
+    )
+    gen = GroundedGenerator(retriever=low_ret, llm_client=llm)
+
+    ctx_lvl1 = FollowUpContext(
+        previous_query="ليه بنبوس صور القديسين؟",
+        previous_answer="قائمة نقطية سابقة...",
+        previous_status="answered",
+        chunks=chunks,
+        previous_question_title="الصور في المسيحية",
+        simplification_level=1,
+    )
+    res = gen.answer("بس انت بعت نفس الرساله", follow_up=ctx_lvl1)
+    assert res.status == "answered"
+    assert res.is_followup is True
+    assert res.followup_type == "clarification"
+    assert res.simplification_level == 2
+    assert low_ret.queries == []
+    assert "من 2 إلى 4 جمل" in llm.calls[0][1]
+    assert "قائمة نقطية سابقة" in llm.calls[0][1]
+
+
+def test_topical_followup_anchoring_and_oos_leak_regression_guard() -> None:
+    # Genuinely elliptical topical follow-ups -> True
+    assert is_topical_followup("طب والكاثوليك؟") is True
+    assert is_topical_followup("وماذا عن البروتستانت؟") is True
+    assert is_topical_followup("وما الدليل من العهد القديم؟") is True
+    assert is_topical_followup("وهل هذا ينطبق على القديسين؟") is True
+
+    # CRITICAL OOS-leak regression: generic "وهل ..." OOS questions MUST return False!
+    assert is_topical_followup("وهل يجوز أكل السمك في الصوم الكبير؟") is False
+    assert is_topical_followup("وهل الصوم الكبير 55 يوم؟") is False
+    assert is_topical_followup("وهل يجوز أكل السمك؟") is False
+    assert is_topical_followup("ما هو سر المعمودية؟") is False
+
+    chunks = [
+        _make_chunk(
+            chunk_id="001__chunk_01",
+            doc_id="001_differences_between_creeds",
+            chunk_index=1,
+            total_chunks=3,
+            question_title="الاختلافات بين الطوائف المسيحية الثلاث الكبيرة",
+            text_display="الكاثوليك يؤمنون بانبثاق الروح القدس من الآب والابن.",
+            url="https://st-takla.org/001.html",
+        )
+    ]
+    ctx = FollowUpContext(
+        previous_query="ما الفروق بين الطوائف المسيحية؟",
+        previous_answer="الأرثوذكس حافظوا على التقليد القديم [1].",
+        previous_status="answered",
+        chunks=chunks,
+        previous_question_title="الاختلافات بين الطوائف المسيحية الثلاث الكبيرة",
+        simplification_level=0,
+    )
+
+    # 1. Elliptical topical follow-up anchors retrieval query to previous topic title.
+    ret_topical = FakeRetriever(_make_retrieval_result(query="...", chunks=chunks))
+    llm = FakeLLMClient(
+        payload={
+            "status": "answered",
+            "answer": "الكاثوليك يؤمنون بانبثاق الروح القدس من الآب والابن [1].",
+            "cited_source_ids": [1],
+        }
+    )
+    res = GroundedGenerator(retriever=ret_topical, llm_client=llm).answer(
+        "طب والكاثوليك؟",
+        follow_up=ctx,
+    )
+    assert res.status == "answered"
+    assert res.followup_type == "topical"
+    assert res.is_followup is True
+    assert res.simplification_level == 0
+    assert ret_topical.queries == [
+        "الاختلافات بين الطوائف المسيحية الثلاث الكبيرة — طب والكاثوليك؟"
+    ]
+    assert "سؤال المتابعة الحالي" in llm.calls[0][1]
+    assert "طب والكاثوليك؟" in llm.calls[0][1]
+
+    # 2. OOS-leak regression: "وهل يجوز أكل السمك في الصوم الكبير؟" runs UNANCHORED and abstains!
+    oos_ret = FakeRetriever(
+        _make_retrieval_result(
+            query="وهل يجوز أكل السمك في الصوم الكبير؟",
+            chunks=[],
+            is_confident=False,
+            best_dense=0.77,
+        )
+    )
+    oos_llm = FakeLLMClient(
+        payload={"status": "answered", "answer": "should not run", "cited_source_ids": [1]}
+    )
+    res_oos = GroundedGenerator(retriever=oos_ret, llm_client=oos_llm).answer(
+        "وهل يجوز أكل السمك في الصوم الكبير؟",
+        follow_up=ctx,
+    )
+    assert res_oos.status == "abstained"
+    assert res_oos.followup_type == "none"
+    assert res_oos.is_followup is False
+    # Exact raw query passed to retriever — NEVER polluted with previous_question_title!
+    assert oos_ret.queries == ["وهل يجوز أكل السمك في الصوم الكبير؟"]
+    assert oos_llm.calls == []
+
+
+def test_level3_colloquial_followup_tracks_prior_attempts_and_avoids_looping() -> None:
+    assert requests_egyptian_colloquial("فهمني بالعاميه مش فاهم") is True
+    assert requests_egyptian_colloquial("اشرحلي بالمصري ببساطة") is True
+    assert requests_egyptian_colloquial("وضحلي اكتر من فضلك") is False
+    assert is_clarification_followup("فهمني بالعاميه مش فاهم") is True
+    assert is_clarification_followup("مش فاهم حاجة بصراحه") is True
+    assert is_clarification_followup("منتا كدا بتعيد نفس الكلام") is True
+
+    chunks = [
+        _make_chunk(
+            chunk_id="044__chunk_01",
+            doc_id="044_hypostasis",
+            chunk_index=1,
+            total_chunks=2,
+            question_title='معنى كلمة "أقنوم"',
+            text_display=(
+                "الأقنوم كلمة سريانية تعني كائنًا حقيقيًا متميزًا غير منفصل عن الجوهر الإلهي الواحد."
+            ),
+            url="https://st-takla.org/044.html",
+        )
+    ]
+    ctx = FollowUpContext(
+        previous_query="ما معنى كلمة أقنوم؟",
+        previous_answer="الأقنوم يعني كائن متميز داخل الله الواحد بلا انفصال [1].",
+        previous_status="answered",
+        chunks=chunks,
+        previous_question_title='معنى كلمة "أقنوم"',
+        simplification_level=2,
+        previous_answers=(
+            "الأقنوم كلمة سريانية تعني الكائن الحقيقي المتميز في الجوهر الإلهي الواحد [1].",
+            "الأقنوم يعني كائن متميز داخل الله الواحد بلا انفصال [1].",
+        ),
+    )
+
+    ret = FakeRetriever(_make_retrieval_result(query="unused", chunks=[]))
+    llm = FakeLLMClient(
+        payload={
+            "status": "answered",
+            "answer": (
+                "ببساطة بالمصري: كلمة أقنوم أصلها سرياني ومعناها إن الآب والابن والروح القدس "
+                "متمايزين عن بعض لكنهم إله واحد ومش منفصلين أبدًا [1]. "
+                "لو في كلمة معينة لسه مش واضحة قولي عليها وأوضحها لك من المصدر."
+            ),
+            "cited_source_ids": [1],
+        }
+    )
+    res = GroundedGenerator(retriever=ret, llm_client=llm).answer(
+        "فهمني بالعاميه مش فاهم",
+        follow_up=ctx,
+    )
+
+    assert res.status == "answered"
+    assert res.followup_type == "clarification"
+    assert res.simplification_level == 3
+    assert ret.queries == []  # Reuses verified chunks without re-retrieving.
+
+    sent_sys, sent_user, _ = llm.calls[0]
+    assert "بالعامية المصرية" in sent_sys
+    assert "طلب المستخدم صراحةً الشرح بالعامية المصرية" in sent_user
+    assert "[محاولة سابقة 1]" in sent_user
+    assert "[محاولة سابقة 2]" in sent_user
+    assert "المحاولة الثالثة أو أكثر" in sent_user

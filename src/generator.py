@@ -42,6 +42,7 @@ from src.retriever import (
     RetrievalResult,
     RetrievedChunk,
 )
+from src.verifier import VerificationReport, verify_answer
 
 DEFAULT_LLM_PROVIDER = "gemini"
 DEFAULT_LLM_MODEL = "gemini-3.5-flash-lite"
@@ -49,6 +50,7 @@ DEFAULT_LLM_TEMPERATURE = 0.1
 DEFAULT_GEMINI_USE_VERTEX = "auto"
 
 GenerationStatus = Literal["answered", "abstained", "pastoral_referral"]
+FollowUpType = Literal["none", "clarification", "topical"]
 
 PASTORAL_REFERRAL_MESSAGE = (
     "أشكرك على ثقتك ومشاركتك. الأمور الروحية والشخصية والاعتراف والإرشاد الأسري "
@@ -68,8 +70,10 @@ SYSTEM_PROMPT = (
     "التزم التزامًا صارمًا بالقواعد التالية:\n"
     "1. أجب حصريًا من نصوص «المصادر المرفقة» فقط؛ يُمنع تمامًا إضافة أي معلومات "
     "أو آيات كتابية أو آراء من خارج النصوص المرفقة.\n"
-    "2. اكتب إجابتك دائمًا بلغة عربية فصحى ميسّرة ودافئة وواضحة، "
-    "حتى لو كان سؤال المستخدم بالعامية المصرية.\n"
+    "2. اكتب إجابتك دائمًا بلغة عربية فصحى ميسّرة ودافئة وواضحة حتى لو كان سؤال "
+    "المستخدم بالعامية المصرية؛ باستثناء حالة واحدة فقط وهي إذا طلب المستخدم صراحةً "
+    "في متابعة توضيحية الشرح بالعامية المصرية المبسّطة، فالتزم حينها بعامية مصرية "
+    "مهذّبة وبسيطة جدًا ومطابقة تمامًا للمصادر المرفقة.\n"
     '3. عند الإجابة (status="answered")، أدرج أرقام التوثيق داخل النص بصيغة [1] أو [2] '
     "عقب الأفكار والآيات المقتبسة بحيث تطابق أرقام المصادر المرفقة فقط، وأدرج الأرقام "
     "التي استشهدت بها فعليًا في حقل cited_source_ids. لا تكتب قائمة «المصادر» "
@@ -175,8 +179,8 @@ PASTORAL_TOPIC_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?:^|\s)(?:خطيه|خطايا|ذنب|ذنوب|غلطت|اخطات|ادمان)(?:\s|$)"),
     re.compile(r"(?:^|\s)(?:اعترف|الاعتراف|اعتراف|ابونا|اب الاعتراف)(?:\s|$)"),
     re.compile(r"(?:^|\s)(?:اتناول|التناول|اتوب|توبه|يسامحني|هيسامحني|يغفر لي)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:طلاق|الطلاق|خيانه|زوجيه|اكتياب|انتحار|ياس|تانيب ضمير)(?:\s|$)"),
-    re.compile(r"(?:^|\s)(?:حياتي الروحيه|فتور روحي|علاقتي بربنا)(?:\s|$)"),
+    re.compile(r"(?:^|\s)(?:طلاق|الطلاق|خيانه|زوجيه|ب?اكتياب|انتحار|ب?ياس|ب?تانيب ضمير)(?:\s|$)"),
+    re.compile(r"(?:^|\s)(?:حياتي الروحيه|ب?فتور روحي|علاقتي بربنا)(?:\s|$)"),
 )
 
 # First-person family/marital relationship cues paired with conflict/counseling markers.
@@ -196,8 +200,43 @@ FAMILY_CONFLICT_ADVICE_PATTERNS: tuple[re.Pattern[str], ...] = (
     ),
 )
 
-# Referential clarification/simplification follow-up phrases (normalized Arabic).
+# Referential clarification/simplification/pushback follow-up phrases (normalized Arabic).
 MAX_FOLLOWUP_WORDS = 12
+PUSHBACK_CLARIFICATION_PHRASES: tuple[str, ...] = (
+    "نفس الرساله",
+    "نفس الاجابه",
+    "نفس الكلام",
+    "انت بتكرر",
+    "كررت نفس",
+    "بعت نفس",
+    "بتعيد نفس",
+    "تعيد نفس",
+    "بتقول نفس",
+    "مش فاهم حاجه",
+    "عيدها بطريقه تانيه",
+    "قولها بطريقه تانيه",
+    "باسلوب تاني",
+    "بطريقه تانيه",
+    "قولها باختصار",
+    "باختصار شديد",
+    "فيه ابسط",
+    "في ابسط",
+    "ابسط من كده",
+    "في سطرين",
+    "في كلمتين",
+    "من الاخر",
+)
+
+COLLOQUIAL_REQUEST_PHRASES: tuple[str, ...] = (
+    "بالعاميه",
+    "عاميه",
+    "بالمصري",
+    "مصري بسيط",
+    "بالبلدي",
+    "كلام عادي",
+    "كلام بلدي",
+)
+
 REFERENTIAL_CLARIFICATION_PHRASES: tuple[str, ...] = (
     "مش فاهم",
     "لم افهم",
@@ -217,6 +256,8 @@ REFERENTIAL_CLARIFICATION_PHRASES: tuple[str, ...] = (
     "ممكن توضح اكثر",
     "ممكن توضحلي",
     "توضحهالي",
+    "تبسط الموضوع",
+    "بسط الموضوع",
     "بسطها",
     "بسطلي",
     "بسط لي",
@@ -226,7 +267,6 @@ REFERENTIAL_CLARIFICATION_PHRASES: tuple[str, ...] = (
     "تبسط الاجابه",
     "بشكل ابسط",
     "بطريقه ابسط",
-    "ابسط من كده",
     "اشرح اكتر",
     "اشرح اكثر",
     "اشرحلي اكتر",
@@ -240,11 +280,23 @@ REFERENTIAL_CLARIFICATION_PHRASES: tuple[str, ...] = (
     "فهمني اكتر",
     "فهمني اكثر",
     "فهمني ببساطه",
+    "فهمني بالعاميه",
+    "اشرح بالعاميه",
+    "اشرحلي بالعاميه",
+    "قولها بالعاميه",
+    "قولها بالمصري",
+    "بالعاميه",
+    "بالمصري",
+    "بالبلدي",
     "يعني ايه ده",
     "يعني ايه الكلام ده",
     "يعني ايه بالظبط",
     "ايه معني الكلام ده",
     "ايه معني ده",
+    "ايه الخلاصه",
+    "لخصها",
+    "اختصرها",
+    *PUSHBACK_CLARIFICATION_PHRASES,
 )
 
 SHORT_CLARIFICATION_CUES: tuple[str, ...] = (
@@ -258,6 +310,56 @@ SHORT_CLARIFICATION_CUES: tuple[str, ...] = (
     "اشرحلي",
     "فهمني",
     "يعني ايه",
+    "اختصر",
+    "لخص",
+    "الخلاصه",
+)
+
+# Strictly elliptical / context-dependent topical follow-ups (<= 6 words, OOS-leak guarded).
+MAX_TOPICAL_FOLLOWUP_WORDS = 6
+TOPICAL_BRIDGE_PREFIXES: tuple[str, ...] = (
+    "طب و",
+    "طيب و",
+    "وماذا عن",
+    "ماذا عن",
+    "وايه عن",
+    "ايه عن",
+    "وايه راي",
+    "ايه راي",
+    "وما راي",
+    "وما موقف",
+    "وبالنسبه ل",
+    "طيب بالنسبه ل",
+    "طب بالنسبه ل",
+    "وما الدليل من العهد",
+    "وما الدليل علي",
+    "وما دليل ذلك",
+    "وايه الدليل من العهد",
+    "وايه الدليل علي",
+)
+
+# "وهل" ONLY triggers topical anchoring when paired with an explicit anaphoric back-reference.
+ANAPHORIC_HAL_PREFIXES: tuple[str, ...] = (
+    "وهل هذا",
+    "وهل هذه",
+    "وهل ده",
+    "وهل دي",
+    "وهل ذلك",
+    "وهل ينطبق",
+    "وهل تنطبق",
+    "وهل هم",
+    "وهل هي",
+    "وهل هو",
+    "وهل لها",
+    "وهل له",
+    "وهل فيه",
+    "وهل فيها",
+    "وهل عليه",
+    "وهل عليها",
+)
+
+EXPLICIT_BACKREF_RE = re.compile(
+    r"(?:^|\s)(?:علي ذلك|عن ذلك|في ذلك|بذلك|من ذلك|عنها|فيها|عليه|عليها|دي|ده|دول)(?:\s|$)"
 )
 
 INLINE_CITATION_RE = re.compile(r"\[(\d+)\]")
@@ -329,12 +431,15 @@ class _GroupedSource:
 
 @dataclass(frozen=True)
 class FollowUpContext:
-    """Previous answered turn context reused for grounded clarification follow-ups."""
+    """Previous answered turn context reused for grounded clarification or topical follow-ups."""
 
     previous_query: str
     previous_answer: str
     previous_status: GenerationStatus
     chunks: list[RetrievedChunk]
+    previous_question_title: str = ""
+    simplification_level: int = 0
+    previous_answers: tuple[str, ...] = ()
 
 
 @dataclass
@@ -349,6 +454,9 @@ class GenerationResult:
     model: str
     latency_ms: float
     is_followup: bool = False
+    followup_type: FollowUpType = "none"
+    simplification_level: int = 0
+    verification: VerificationReport | None = None
 
     def render_sources_block(self) -> str:
         """Format the ``المصادر:`` block listing only cited unique sources."""
@@ -577,8 +685,16 @@ def is_pastoral_query(query: str) -> bool:
     return any(pat.search(norm) for pat in PASTORAL_TOPIC_PATTERNS)
 
 
+def requests_egyptian_colloquial(query: str) -> bool:
+    """Return True when a user explicitly asks for an Egyptian colloquial explanation."""
+    norm = normalize_arabic_search(query)
+    if not norm:
+        return False
+    return any(phrase in norm for phrase in COLLOQUIAL_REQUEST_PHRASES)
+
+
 def is_clarification_followup(query: str) -> bool:
-    """Detect short clarification/simplification follow-ups referring to the last answer.
+    """Detect short clarification, simplification, or pushback follow-ups on the last answer.
 
     Avoids false positives on new standalone questions that merely start with
     'يعني إيه ...' or 'ممكن توضح ...' by capping short-cue matches to <= 4 words.
@@ -595,6 +711,35 @@ def is_clarification_followup(query: str) -> bool:
         return True
 
     if len(words) <= 4 and any(cue in norm for cue in SHORT_CLARIFICATION_CUES):
+        return True
+
+    return False
+
+
+def is_topical_followup(query: str) -> bool:
+    """Detect genuinely elliptical, context-dependent topical follow-ups (OOS-leak guarded).
+
+    Strictly rejects generic 'وهل ...' standalone questions (e.g.,
+    'وهل يجوز أكل السمك في الصوم الكبير؟') so out-of-scope queries never inherit
+    the previous topic's high Dense similarity.
+    """
+    norm = normalize_arabic_search(query)
+    if not norm or is_clarification_followup(query):
+        return False
+
+    words = norm.split()
+    if len(words) > MAX_TOPICAL_FOLLOWUP_WORDS:
+        return False
+
+    if any(norm.startswith(prefix) for prefix in TOPICAL_BRIDGE_PREFIXES):
+        return True
+
+    if any(norm.startswith(prefix) for prefix in ANAPHORIC_HAL_PREFIXES):
+        return True
+
+    # Short explicit back-reference (e.g. "هل ينطبق ده على الكل؟" / "وما موقف الكنيسة منها؟")
+    # while still blocking generic "وهل ..." without anaphoric reference.
+    if not norm.startswith("وهل ") and EXPLICIT_BACKREF_RE.search(norm):
         return True
 
     return False
@@ -657,19 +802,125 @@ def build_followup_user_prompt(
     query: str,
     follow_up: FollowUpContext,
     sources: list[_GroupedSource],
+    *,
+    simplification_level: int = 1,
 ) -> str:
-    """Format a grounded clarification follow-up reusing the previous turn's verified sources."""
+    """Format an anti-parroting clarification follow-up reusing verified previous sources."""
+    norm_q = normalize_arabic_search(query)
+    is_pushback = any(phrase in norm_q for phrase in PUSHBACK_CLARIFICATION_PHRASES)
+    wants_colloquial = requests_egyptian_colloquial(query)
+
+    # Collect up to the last 3 distinct simplification attempts so the model avoids looping.
+    history_answers: list[str] = []
+    for ans in follow_up.previous_answers:
+        cleaned = ans.strip()
+        if cleaned and cleaned not in history_answers:
+            history_answers.append(cleaned)
+    latest_ans = follow_up.previous_answer.strip()
+    if latest_ans and latest_ans not in history_answers:
+        history_answers.append(latest_ans)
+    recent_answers = history_answers[-3:]
+
+    rule_lines: list[str] = []
+    if wants_colloquial:
+        rule_lines.append(
+            "طلب المستخدم صراحةً الشرح بالعامية المصرية:\n"
+            "- اشرح الفكرة الأساسية بعامية مصرية مهذّبة وبسيطة جدًا (كلمات يومية سهلة يفهمها "
+            "أي شخص فورًا)، مع الحفاظ على الاحترام العقيدي الكامل.\n"
+            "- يُمنع استخدام نفس الجمل الفصحى أو إعادة صياغة الإجابات السابقة."
+        )
+    elif simplification_level >= 2 or is_pushback:
+        rule_lines.append(
+            f"المستخدم يطلب تبسيطًا أعمق (المستوى {simplification_level}) أو يشير إلى تكرار "
+            "الإجابات السابقة:\n"
+            "- يُمنع منعًا باتًا إعادة نفس القائمة النقطية أو تكرار نفس الجمل والمقدمة "
+            "الموجودة في المحاولات السابقة.\n"
+            "- غيّر أسلوب الشرح والهيكل بالكامل: اشرح الفكرة الجوهرية خطوة بخطوة في فقرة "
+            "قصيرة (من 2 إلى 4 جمل بسيطة ومباشرة جدًا) وبأبسط مفردات ممكنة."
+        )
+    else:
+        rule_lines.append(
+            "المستخدم يطلب توضيحًا أو تبسيطًا للإجابة السابقة:\n"
+            "- أعد شرح الفكرة بلغة عربية فصحى أبسط وأوضح وبصياغة مختلفة تمامًا عن الإجابة السابقة "
+            "(تجنّب نسخ نفس الجمل حرفيًا)."
+        )
+
+    if simplification_level >= 3:
+        if wants_colloquial:
+            rule_lines.append(
+                "- بما أن هذه المحاولة الثالثة أو أكثر للتبسيط، اختم إجابتك بسؤال قصير ولطيف "
+                "بالعامية المصرية تسأل فيه المستخدم أي كلمة أو جزئية تحديدًا ما زالت غير واضحة "
+                "لتوضيحها له مباشرةً من المصدر."
+            )
+        else:
+            rule_lines.append(
+                "- بما أن هذه المحاولة الثالثة أو أكثر للتبسيط، أعد هيكلة الشرح من زاوية أبسط "
+                "تمامًا (بتدرّج واضح من الفكرة البسيطة إلى معناها في المصدر)، واختم بسؤال قصير "
+                "ولطيف تسأل فيه المستخدم أي كلمة أو جزئية محددة ما زالت غير واضحة لتوضيحها له "
+                "مباشرةً من المصدر."
+            )
+
+    rule_lines.append(
+        "- التزم حصريًا بالمعلومات الموجودة في «المصادر المرفقة» دون إضافة أي معلومة أو آية "
+        "من خارجها، وحافظ على أرقام التوثيق [1]، [2]."
+    )
+    style_rule = "\n".join(rule_lines)
+
+    if len(recent_answers) > 1:
+        prior_block = "\n\n".join(
+            f"[محاولة سابقة {idx}]:\n{ans}"
+            for idx, ans in enumerate(recent_answers, start=1)
+        )
+        prior_section = (
+            f"الإجابات السابقة (يُمنع تكرار جملها أو صياغتها أو هيكلها):\n{prior_block}"
+        )
+    else:
+        prior_text = recent_answers[0] if recent_answers else ""
+        prior_section = f"الإجابة السابقة (لا تُكررها حرفيًا):\n{prior_text}"
+
     intro = (
-        "المستخدم يطلب توضيحًا أو تبسيطًا للإجابة السابقة.\n"
-        "أعد شرح الفكرة بلغة عربية فصحى أبسط وأوضح (يمكنك استخدام نقاط قصيرة) "
-        "اعتمادًا حصريًا على «المصادر المرفقة» أدناه فقط، مع الحفاظ على أرقام التوثيق [1]، [2] "
-        "وعدم إضافة أي معلومة أو آية أو تشبيه من خارج المصادر المرفقة.\n\n"
-        f"السؤال السابق:\n{follow_up.previous_query.strip()}\n\n"
-        f"الإجابة السابقة:\n{follow_up.previous_answer.strip()}\n\n"
+        f"{style_rule}\n\n"
+        f"السؤال الأصلي:\n{follow_up.previous_query.strip()}\n\n"
+        f"{prior_section}\n\n"
         f"طلب التوضيح الحالي من المستخدم:\n{query.strip()}"
     )
     source_blocks = build_user_prompt("", sources).split("\nالمصادر المرفقة:", 1)[1]
     return f"{intro}\n\nالمصادر المرفقة:{source_blocks}"
+
+
+def build_topical_followup_user_prompt(
+    raw_query: str,
+    previous_topic: str,
+    sources: list[_GroupedSource],
+) -> str:
+    """Format a contextual topical follow-up while preserving strict Layer-2 abstention."""
+    intro = (
+        f"الموضوع الذي كان يتحدث عنه المستخدم سابقًا:\n{previous_topic.strip()}\n\n"
+        f"سؤال المتابعة الحالي من المستخدم:\n{raw_query.strip()}\n\n"
+        "ملاحظة صارمة: أجب عن «سؤال المتابعة الحالي» فقط إذا كانت «المصادر المرفقة» "
+        "تجيب عنه بشكل مباشر وموثّق؛ وإذا لم تتناول المصادر هذه النقطة تحديدًا "
+        'فاضبط status على "abstained".'
+    )
+    source_blocks = build_user_prompt("", sources).split("\nالمصادر المرفقة:", 1)[1]
+    return f"{intro}\n\nالمصادر المرفقة:{source_blocks}"
+
+
+def build_verse_retry_user_prompt(
+    original_user_prompt: str,
+    previous_answer: str,
+    ungrounded_verses: list[str],
+) -> str:
+    """Build a single constrained retry prompt instructing removal of ungrounded verses."""
+    verses_list = "، ".join(ungrounded_verses)
+    return (
+        f"{original_user_prompt}\n\n"
+        "=== تصحيح إلزامي (محاولة واحدة) ===\n"
+        f"إجابتك السابقة احتوت على شواهد كتابية غير موجودة في «المصادر المرفقة»: ({verses_list}).\n"
+        f"إجابتك السابقة كانت:\n{previous_answer.strip()}\n\n"
+        "أعد صياغة الإجابة الآن مع حذف هذه الشواهد غير الموجودة وأي معلومة غير مدعومة "
+        "بالمصادر المرفقة تمامًا، واستشهد فقط بالآيات والشواهد الواردة حرفيًا داخل المصادر المرفقة "
+        "مع الحفاظ على التوثيق [1]، [2]."
+    )
 
 
 def validate_and_remap_citations(
@@ -770,6 +1021,82 @@ class GroundedGenerator:
         self.rerank_mode = rerank_mode
         self.temperature = temperature
 
+    def _collect_grounding_texts(self, chunks: list[RetrievedChunk]) -> list[str]:
+        """Collect all ground-truth texts (chunk prose + explicit references) for verification."""
+        texts: list[str] = []
+        for ch in chunks:
+            if ch.text_display:
+                texts.append(ch.text_display)
+            for ref in ch.references:
+                if ref:
+                    texts.append(ref)
+        return texts
+
+    def _generate_and_verify(
+        self,
+        *,
+        user_prompt: str,
+        sources: list[_GroupedSource],
+        used_chunks: list[RetrievedChunk],
+        temperature: float | None = None,
+    ) -> tuple[GenerationStatus, str, list[Citation], VerificationReport | None]:
+        """Generate structured output, validate citations, and run verifier with max 1 retry."""
+        effective_temp = self.temperature if temperature is None else temperature
+        raw_payload = self.llm_client.generate_structured(
+            SYSTEM_PROMPT,
+            user_prompt,
+            ANSWER_RESPONSE_SCHEMA,
+            temperature=effective_temp,
+        )
+        status, clean_answer, citations = validate_and_remap_citations(
+            status=str(raw_payload.get("status", "")),
+            answer=str(raw_payload.get("answer", "")),
+            cited_source_ids=raw_payload.get("cited_source_ids"),
+            sources=sources,
+        )
+        if status != "answered":
+            return status, clean_answer, citations, None
+
+        grounding_texts = self._collect_grounding_texts(used_chunks)
+        verified_answer, report = verify_answer(
+            clean_answer,
+            grounding_texts,
+            strip_ungrounded=False,
+            retried=False,
+        )
+        if report.passed or not report.ungrounded_verses:
+            return status, verified_answer, citations, report
+
+        # Option A: at most 1 constrained retry feeding back the exact ungrounded verses.
+        retry_prompt = build_verse_retry_user_prompt(
+            user_prompt,
+            verified_answer,
+            report.ungrounded_verses,
+        )
+        retry_payload = self.llm_client.generate_structured(
+            SYSTEM_PROMPT,
+            retry_prompt,
+            ANSWER_RESPONSE_SCHEMA,
+            temperature=self.temperature,
+        )
+        retry_status, retry_answer, retry_citations = validate_and_remap_citations(
+            status=str(retry_payload.get("status", "")),
+            answer=str(retry_payload.get("answer", "")),
+            cited_source_ids=retry_payload.get("cited_source_ids"),
+            sources=sources,
+        )
+        if retry_status != "answered":
+            return retry_status, retry_answer, retry_citations, None
+
+        # Fallback: strip any still-ungrounded verse and mark passed=False with warning.
+        final_answer, final_report = verify_answer(
+            retry_answer,
+            grounding_texts,
+            strip_ungrounded=True,
+            retried=True,
+        )
+        return retry_status, final_answer, retry_citations, final_report
+
     def answer(
         self,
         query: str,
@@ -778,6 +1105,7 @@ class GroundedGenerator:
         mode: RetrievalMode | None = None,
         use_reranker: bool | None = None,
         rerank_mode: RerankMode | None = None,
+        topic: str | None = None,
         follow_up: FollowUpContext | None = None,
     ) -> GenerationResult:
         """Answer a query strictly from retrieved corpus chunks with verified citations."""
@@ -808,26 +1136,39 @@ class GroundedGenerator:
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
 
-        # Grounded follow-up reuse: ONLY when immediately preceding turn was answered with chunks.
-        if (
+        has_answered_prev = (
             follow_up is not None
             and follow_up.previous_status == "answered"
-            and follow_up.chunks
-            and is_clarification_followup(cleaned_query)
-        ):
+            and bool(follow_up.chunks)
+        )
+
+        # Follow-up Path 1: Clarification / Simplification / Pushback (reuses verified chunks).
+        if has_answered_prev and is_clarification_followup(cleaned_query):
+            assert follow_up is not None
+            next_level = follow_up.simplification_level + 1
             sources = deduplicate_sources(follow_up.chunks)
-            user_prompt = build_followup_user_prompt(cleaned_query, follow_up, sources)
-            raw_payload = self.llm_client.generate_structured(
-                SYSTEM_PROMPT,
-                user_prompt,
-                ANSWER_RESPONSE_SCHEMA,
-                temperature=self.temperature,
+            user_prompt = build_followup_user_prompt(
+                cleaned_query,
+                follow_up,
+                sources,
+                simplification_level=next_level,
             )
-            status, clean_answer, citations = validate_and_remap_citations(
-                status=str(raw_payload.get("status", "")),
-                answer=str(raw_payload.get("answer", "")),
-                cited_source_ids=raw_payload.get("cited_source_ids"),
+            norm_q = normalize_arabic_search(cleaned_query)
+            needs_rephrase_diversity = (
+                next_level >= 2
+                or requests_egyptian_colloquial(cleaned_query)
+                or any(phrase in norm_q for phrase in PUSHBACK_CLARIFICATION_PHRASES)
+            )
+            clarify_temp = (
+                max(self.temperature or DEFAULT_LLM_TEMPERATURE, 0.3)
+                if needs_rephrase_diversity
+                else self.temperature
+            )
+            status, clean_answer, citations, verification = self._generate_and_verify(
+                user_prompt=user_prompt,
                 sources=sources,
+                used_chunks=follow_up.chunks,
+                temperature=clarify_temp,
             )
             reused_retrieval = RetrievalResult(
                 query=query,
@@ -854,6 +1195,9 @@ class GroundedGenerator:
                 model=model_label,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
                 is_followup=True,
+                followup_type="clarification",
+                simplification_level=next_level,
+                verification=verification,
             )
 
         effective_top_k = self.top_k if top_k is None else top_k
@@ -861,13 +1205,30 @@ class GroundedGenerator:
         effective_rerank = self.use_reranker if use_reranker is None else use_reranker
         effective_rerank_mode = self.rerank_mode if rerank_mode is None else rerank_mode
 
-        retrieval = self.retriever.search(
-            cleaned_query,
-            top_k=effective_top_k,
-            mode=effective_mode,
-            use_reranker=effective_rerank,
-            rerank_mode=effective_rerank_mode,
-        )
+        # Follow-up Path 2: Elliptical topical follow-up (deterministic query anchoring).
+        followup_type: FollowUpType = "none"
+        search_query = cleaned_query
+        prev_topic = ""
+        if has_answered_prev and is_topical_followup(cleaned_query):
+            assert follow_up is not None
+            prev_topic = (
+                follow_up.previous_question_title.strip()
+                or follow_up.chunks[0].question_title.strip()
+                or follow_up.previous_query.strip()
+            )
+            if prev_topic:
+                followup_type = "topical"
+                search_query = f"{prev_topic} — {cleaned_query}"
+
+        search_kwargs: dict[str, Any] = {
+            "top_k": effective_top_k,
+            "mode": effective_mode,
+            "use_reranker": effective_rerank,
+            "rerank_mode": effective_rerank_mode,
+        }
+        if topic is not None:
+            search_kwargs["topic"] = topic
+        retrieval = self.retriever.search(search_query, **search_kwargs)
 
         # Layer 1: Deterministic confidence short-circuit (zero LLM cost, zero hallucination).
         if not retrieval.is_confident or not retrieval.chunks:
@@ -879,23 +1240,23 @@ class GroundedGenerator:
                 retrieval=retrieval,
                 model=model_label,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
+                is_followup=followup_type != "none",
+                followup_type=followup_type,
+                simplification_level=0,
+                verification=None,
             )
 
-        # Layer 2: Grounded structured LLM generation + strict citation validation.
+        # Layer 2: Grounded structured LLM generation + strict citation & post-verifier checks.
         sources = deduplicate_sources(retrieval.chunks)
-        user_prompt = build_user_prompt(cleaned_query, sources)
-        raw_payload = self.llm_client.generate_structured(
-            SYSTEM_PROMPT,
-            user_prompt,
-            ANSWER_RESPONSE_SCHEMA,
-            temperature=self.temperature,
-        )
+        if followup_type == "topical" and prev_topic:
+            user_prompt = build_topical_followup_user_prompt(cleaned_query, prev_topic, sources)
+        else:
+            user_prompt = build_user_prompt(cleaned_query, sources)
 
-        status, clean_answer, citations = validate_and_remap_citations(
-            status=str(raw_payload.get("status", "")),
-            answer=str(raw_payload.get("answer", "")),
-            cited_source_ids=raw_payload.get("cited_source_ids"),
+        status, clean_answer, citations, verification = self._generate_and_verify(
+            user_prompt=user_prompt,
             sources=sources,
+            used_chunks=retrieval.chunks,
         )
 
         return GenerationResult(
@@ -906,6 +1267,10 @@ class GroundedGenerator:
             retrieval=retrieval,
             model=model_label,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
+            is_followup=followup_type != "none",
+            followup_type=followup_type,
+            simplification_level=0,
+            verification=verification,
         )
 
 

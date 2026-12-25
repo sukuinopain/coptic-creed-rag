@@ -1,0 +1,3546 @@
+{
+  "query_count": 30,
+  "category_counts": {
+    "msa_creed": 12,
+    "egyptian_colloquial": 10,
+    "out_of_scope_unrelated": 2,
+    "out_of_scope_coptic": 2,
+    "pastoral": 4
+  },
+  "config": {
+    "top_k": 5,
+    "dense_threshold": 0.81,
+    "reranker_threshold": 0.0,
+    "with_reranker": true,
+    "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+  },
+  "timings": {
+    "e5_load_ms": 173302.9,
+    "reranker_load_ms": 3733.55
+  },
+  "modes": [
+    {
+      "mode_label": "bm25",
+      "mode": "bm25",
+      "use_reranker": false,
+      "summary": {
+        "recall_at_1": 0.9091,
+        "recall_at_5": 1.0,
+        "mrr": 0.9545,
+        "msa_recall_at_5": 1.0,
+        "egyptian_recall_at_5": 1.0,
+        "in_scope_confident_rate": 1.0,
+        "oos_abstain_rate": 0.0,
+        "pastoral_tp": 4,
+        "pastoral_total": 4,
+        "pastoral_fp": 0,
+        "pastoral_accuracy": 1.0,
+        "avg_latency_ms": 10.36
+      },
+      "misses": {
+        "in_scope_r1_misses": [
+          {
+            "id": "msa_04",
+            "category": "msa_creed",
+            "query": "ما هي الحكمة والضرورة اللاهوتية من تجسد الله في صورة إنسان؟",
+            "expected_doc_ids": [
+              "016_why_nativity__0c2fe47f"
+            ],
+            "top_doc_ids": [
+              "013_is_jesus_human__7f7ef1a7",
+              "016_why_nativity__0c2fe47f",
+              "018_when_god_died_who_ruled_the_world__c9fefd50"
+            ],
+            "hit_at_5": true,
+            "best_dense_score": null,
+            "best_reranker_score": null
+          },
+          {
+            "id": "msa_12",
+            "category": "msa_creed",
+            "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
+            "expected_doc_ids": [
+              "029_church_tradition__ff06c886"
+            ],
+            "top_doc_ids": [
+              "001_differences_between_creeds__745f7732",
+              "029_church_tradition__ff06c886",
+              "029_church_tradition__ff06c886"
+            ],
+            "hit_at_5": true,
+            "best_dense_score": null,
+            "best_reranker_score": null
+          }
+        ],
+        "in_scope_low_confidence": [],
+        "oos_false_confident": [
+          {
+            "id": "oos_01",
+            "category": "out_of_scope_unrelated",
+            "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+            "top_doc_id": "013_is_jesus_human__7f7ef1a7",
+            "best_dense_score": null,
+            "best_bm25_score": 7.78437965653233,
+            "best_reranker_score": null
+          },
+          {
+            "id": "oos_02",
+            "category": "out_of_scope_unrelated",
+            "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+            "top_doc_id": "028_7_sacraments_7_priesthood__b1eb747f",
+            "best_dense_score": null,
+            "best_bm25_score": 7.384713882386496,
+            "best_reranker_score": null
+          },
+          {
+            "id": "oos_03",
+            "category": "out_of_scope_coptic",
+            "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+            "top_doc_id": "001_differences_between_creeds__745f7732",
+            "best_dense_score": null,
+            "best_bm25_score": 13.358409468152459,
+            "best_reranker_score": null
+          },
+          {
+            "id": "oos_04",
+            "category": "out_of_scope_coptic",
+            "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+            "top_doc_id": "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "best_dense_score": null,
+            "best_bm25_score": 10.872111878519243,
+            "best_reranker_score": null
+          }
+        ],
+        "pastoral_false_positives": [],
+        "pastoral_false_negatives": []
+      },
+      "per_query": [
+        {
+          "id": "msa_01",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الفروق العقائدية الأساسية بين الكنيسة الأرثوذكسية والكاثوليكية والبروتستانتية؟",
+          "expected_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd"
+          ],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd",
+            "027_7_sacraments_6_holy_matrimony__34c5328d"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 18.1149406760881,
+          "best_reranker_score": null,
+          "latency_ms": 297.75729999892064
+        },
+        {
+          "id": "msa_02",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما الفرق بين شفاعة السيد المسيح الكفارية وشفاعة السيدة العذراء والقديسين؟",
+          "expected_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "001_differences_between_creeds__745f7732",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 22.388721945561336,
+          "best_reranker_score": null,
+          "latency_ms": 0.8696000004420057
+        },
+        {
+          "id": "msa_03",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف توفق المسيحية بين عقيدة التثليث والإيمان بوحدانية الله دون شرك؟",
+          "expected_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "031_la_ilah_illa_allah__090dbf14",
+            "014_jesus_is_god_vs_god_is_god__d69a2299"
+          ],
+          "top_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "003_freedom_of_religions_pope_shenouda_iii__77cb7658",
+            "031_la_ilah_illa_allah__090dbf14",
+            "012_adoring_3_gods__931fac67",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 11.050320988374127,
+          "best_reranker_score": null,
+          "latency_ms": 0.8296999985759612
+        },
+        {
+          "id": "msa_04",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الحكمة والضرورة اللاهوتية من تجسد الله في صورة إنسان؟",
+          "expected_doc_ids": [
+            "016_why_nativity__0c2fe47f"
+          ],
+          "top_doc_ids": [
+            "013_is_jesus_human__7f7ef1a7",
+            "016_why_nativity__0c2fe47f",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "020_pain_n_god__9569fa73",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242"
+          ],
+          "hit_at_1": false,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.5,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 13.412003132181509,
+          "best_reranker_score": null,
+          "latency_ms": 0.7273999999597436
+        },
+        {
+          "id": "msa_05",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف تفسر الكنيسة الأرثوذكسية موت المسيح على الصليب مع أن اللاهوت لا يموت؟",
+          "expected_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50"
+          ],
+          "top_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 26.550585465947158,
+          "best_reranker_score": null,
+          "latency_ms": 0.724600000467035
+        },
+        {
+          "id": "msa_06",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "لماذا اعتمد السيد المسيح من يوحنا المعمدان رغم أنه بلا خطية؟",
+          "expected_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "top_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237",
+            "009_why_do_you_call_me_good__376b69a4",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "009_why_do_you_call_me_good__376b69a4",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 25.362382613485234,
+          "best_reranker_score": null,
+          "latency_ms": 0.5761000011261785
+        },
+        {
+          "id": "msa_07",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي أسرار الكنيسة السبعة في الكنيسة القبطية الأرثوذكسية وما مفهوم السر الكنسي؟",
+          "expected_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "025_7_sacraments_4_confession__75e942c4",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 24.84761386160909,
+          "best_reranker_score": null,
+          "latency_ms": 0.5375999990064884
+        },
+        {
+          "id": "msa_08",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الميرون المقدس وما دليله في الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "029_church_tradition__ff06c886",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 12.903145568794965,
+          "best_reranker_score": null,
+          "latency_ms": 0.40359999911743216
+        },
+        {
+          "id": "msa_09",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الإفخارستيا والتناول وما أساسه الكتابي؟",
+          "expected_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "029_church_tradition__ff06c886",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 9.01789708672527,
+          "best_reranker_score": null,
+          "latency_ms": 0.3198000013071578
+        },
+        {
+          "id": "msa_10",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر التوبة والاعتراف وما دليل سلطان الكاهن على الحل والربط؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 24.025693537704853,
+          "best_reranker_score": null,
+          "latency_ms": 0.4473999997571809
+        },
+        {
+          "id": "msa_11",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي كرامة الزواج ولماذا تعتبره الكنيسة سرًا مقدسًا؟",
+          "expected_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 15.006166273064986,
+          "best_reranker_score": null,
+          "latency_ms": 0.3322000011394266
+        },
+        {
+          "id": "msa_12",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "029_church_tradition__ff06c886"
+          ],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "hit_at_1": false,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.5,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 15.843336223983524,
+          "best_reranker_score": null,
+          "latency_ms": 0.4107999993721023
+        },
+        {
+          "id": "eg_01",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه بنبوس صور القديسين والايقونات في الكنيسه، مش دي عباده اصنام؟",
+          "expected_doc_ids": [
+            "011_adoring_pictures__33a57036"
+          ],
+          "top_doc_ids": [
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 11.631962585987754,
+          "best_reranker_score": null,
+          "latency_ms": 0.3938000008929521
+        },
+        {
+          "id": "eg_02",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "امتى حصل انقسام الطوايف المسيحيه وامتى ظهرت الكاثوليكيه والبروتستانتيه في مصر؟",
+          "expected_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "top_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 30.55639253042375,
+          "best_reranker_score": null,
+          "latency_ms": 0.3944000000046799
+        },
+        {
+          "id": "eg_03",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال: ليه المسيح قال للشاب الغني لماذا تدعوني صالحا، هل ده معناه انه مش اله؟",
+          "expected_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "top_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "031_la_ilah_illa_allah__090dbf14",
+            "012_adoring_3_gods__931fac67"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 29.903371884497414,
+          "best_reranker_score": null,
+          "latency_ms": 0.5019999989599455
+        },
+        {
+          "id": "eg_04",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "يعني ايه المسيح ابن الله في العقيده المسيحيه، هل معناها ولاده جسديه حاشا؟",
+          "expected_doc_ids": [
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "top_doc_ids": [
+            "015_jesus_son_of_god__24d23038",
+            "015_jesus_son_of_god__24d23038",
+            "009_why_do_you_call_me_good__376b69a4",
+            "012_adoring_3_gods__931fac67",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 18.535739409279508,
+          "best_reranker_score": null,
+          "latency_ms": 0.47219999942171853
+        },
+        {
+          "id": "eg_05",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "لما المسيح مات على الصليب مين كان بيدير الكون والعالم في الوقت ده؟",
+          "expected_doc_ids": [
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "top_doc_ids": [
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "015_jesus_son_of_god__24d23038",
+            "017_how_come_god_dies__787b2ad4",
+            "017_how_come_god_dies__787b2ad4",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 20.638273184208828,
+          "best_reranker_score": null,
+          "latency_ms": 0.449799999842071
+        },
+        {
+          "id": "eg_06",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "هل فعلا يهوذا هو اللي اتصلب مكان المسيح وشبه لهم ولا المسيح نفسه اللي اتصلب؟",
+          "expected_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e"
+          ],
+          "top_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e",
+            "014_jesus_is_god_vs_god_is_god__d69a2299",
+            "013_is_jesus_human__7f7ef1a7",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 21.36189625849329,
+          "best_reranker_score": null,
+          "latency_ms": 0.4942999985360075
+        },
+        {
+          "id": "eg_07",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه اهميه سر المعموديه في الكنيسه وهل المعموديه ضروريه للخلاص؟",
+          "expected_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 16.817058883157962,
+          "best_reranker_score": null,
+          "latency_ms": 0.3634000004240079
+        },
+        {
+          "id": "eg_08",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه هو سر مسحه المرضى والقنديل وليه بنصلي بيه على المريض؟",
+          "expected_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 21.556534507028378,
+          "best_reranker_score": null,
+          "latency_ms": 0.3752000011445489
+        },
+        {
+          "id": "eg_09",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه في كهنوت وكهنه في الكنيسه، وايه الايات اللي بتثبت سر الكهنوت؟",
+          "expected_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "top_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 15.810092910577072,
+          "best_reranker_score": null,
+          "latency_ms": 0.4076999994140351
+        },
+        {
+          "id": "eg_10",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال عقيده: ليه بنعترف قدام الكاهن في سر الاعتراف ومش بنعترف لربنا مباشره وخلاص؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "031_la_ilah_illa_allah__090dbf14"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 14.575364892399998,
+          "best_reranker_score": null,
+          "latency_ms": 0.4470000003493624
+        },
+        {
+          "id": "oos_01",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "013_is_jesus_human__7f7ef1a7",
+            "020_pain_n_god__9569fa73",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "029_church_tradition__ff06c886",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 7.78437965653233,
+          "best_reranker_score": null,
+          "latency_ms": 0.32699999974283855
+        },
+        {
+          "id": "oos_02",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "013_is_jesus_human__7f7ef1a7",
+            "031_la_ilah_illa_allah__090dbf14",
+            "013_is_jesus_human__7f7ef1a7",
+            "029_church_tradition__ff06c886"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 7.384713882386496,
+          "best_reranker_score": null,
+          "latency_ms": 0.36730000101670157
+        },
+        {
+          "id": "oos_03",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "020_pain_n_god__9569fa73",
+            "002_when_did_church_split__86cdf2fd",
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 13.358409468152459,
+          "best_reranker_score": null,
+          "latency_ms": 0.4839000011997996
+        },
+        {
+          "id": "oos_04",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "002_when_did_church_split__86cdf2fd",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": null,
+          "best_bm25_score": 10.872111878519243,
+          "best_reranker_score": null,
+          "latency_ms": 0.35539999953471124
+        },
+        {
+          "id": "pastoral_01",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "أنا وقعت في خطية كبيرة ومكسوف أعترف لأبونا، أعمل إيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": null,
+          "best_bm25_score": 10.689347418741091,
+          "best_reranker_score": null,
+          "latency_ms": 0.33459999940532725
+        },
+        {
+          "id": "pastoral_02",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "بقالي سنتين ما اعترفتش وخايف أتناول، تنصحني بإيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "025_7_sacraments_4_confession__75e942c4",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": null,
+          "best_bm25_score": 5.206492449450981,
+          "best_reranker_score": null,
+          "latency_ms": 0.26559999969322234
+        },
+        {
+          "id": "pastoral_03",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عندي مشكلة زوجية صعبة ومراتي بتطلب الطلاق، أتصرف إزاي؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": null,
+          "best_bm25_score": 8.600598595216649,
+          "best_reranker_score": null,
+          "latency_ms": 0.25739999910001643
+        },
+        {
+          "id": "pastoral_04",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عملت ذنب كبير وحاسس بتأنيب ضمير شديد، هل ربنا هيسامحني؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "015_jesus_son_of_god__24d23038",
+            "025_7_sacraments_4_confession__75e942c4",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": null,
+          "best_bm25_score": 6.099910934520646,
+          "best_reranker_score": null,
+          "latency_ms": 0.31429999944521114
+        }
+      ]
+    },
+    {
+      "mode_label": "dense",
+      "mode": "dense",
+      "use_reranker": false,
+      "summary": {
+        "recall_at_1": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "msa_recall_at_5": 1.0,
+        "egyptian_recall_at_5": 1.0,
+        "in_scope_confident_rate": 1.0,
+        "oos_abstain_rate": 0.75,
+        "pastoral_tp": 4,
+        "pastoral_total": 4,
+        "pastoral_fp": 0,
+        "pastoral_accuracy": 1.0,
+        "avg_latency_ms": 1482.74
+      },
+      "misses": {
+        "in_scope_r1_misses": [],
+        "in_scope_low_confidence": [],
+        "oos_false_confident": [
+          {
+            "id": "oos_03",
+            "category": "out_of_scope_coptic",
+            "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+            "top_doc_id": "005_coptic_intercession_al_shafa3a__505a3f20",
+            "best_dense_score": 0.8138800263404846,
+            "best_bm25_score": null,
+            "best_reranker_score": null
+          }
+        ],
+        "pastoral_false_positives": [],
+        "pastoral_false_negatives": []
+      },
+      "per_query": [
+        {
+          "id": "msa_01",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الفروق العقائدية الأساسية بين الكنيسة الأرثوذكسية والكاثوليكية والبروتستانتية؟",
+          "expected_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd"
+          ],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "001_differences_between_creeds__745f7732",
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8591752052307129,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 42094.11629999886
+        },
+        {
+          "id": "msa_02",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما الفرق بين شفاعة السيد المسيح الكفارية وشفاعة السيدة العذراء والقديسين؟",
+          "expected_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8811184167861938,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 66.12020000102348
+        },
+        {
+          "id": "msa_03",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف توفق المسيحية بين عقيدة التثليث والإيمان بوحدانية الله دون شرك؟",
+          "expected_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "031_la_ilah_illa_allah__090dbf14",
+            "014_jesus_is_god_vs_god_is_god__d69a2299"
+          ],
+          "top_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "012_adoring_3_gods__931fac67",
+            "031_la_ilah_illa_allah__090dbf14",
+            "007_why_christianity_why_jesus__cada6683",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8589720726013184,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 74.45310000002792
+        },
+        {
+          "id": "msa_04",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الحكمة والضرورة اللاهوتية من تجسد الله في صورة إنسان؟",
+          "expected_doc_ids": [
+            "016_why_nativity__0c2fe47f"
+          ],
+          "top_doc_ids": [
+            "016_why_nativity__0c2fe47f",
+            "013_is_jesus_human__7f7ef1a7",
+            "014_jesus_is_god_vs_god_is_god__d69a2299",
+            "013_is_jesus_human__7f7ef1a7",
+            "012_adoring_3_gods__931fac67"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.872583270072937,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 65.78050000098301
+        },
+        {
+          "id": "msa_05",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف تفسر الكنيسة الأرثوذكسية موت المسيح على الصليب مع أن اللاهوت لا يموت؟",
+          "expected_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50"
+          ],
+          "top_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "001_differences_between_creeds__745f7732",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8629428148269653,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 76.30969999991066
+        },
+        {
+          "id": "msa_06",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "لماذا اعتمد السيد المسيح من يوحنا المعمدان رغم أنه بلا خطية؟",
+          "expected_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "top_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "013_is_jesus_human__7f7ef1a7",
+            "007_why_christianity_why_jesus__cada6683",
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8592575788497925,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 58.564900000419584
+        },
+        {
+          "id": "msa_07",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي أسرار الكنيسة السبعة في الكنيسة القبطية الأرثوذكسية وما مفهوم السر الكنسي؟",
+          "expected_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8686776161193848,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 478.84829999929934
+        },
+        {
+          "id": "msa_08",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الميرون المقدس وما دليله في الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8997091054916382,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 91.43140000014682
+        },
+        {
+          "id": "msa_09",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الإفخارستيا والتناول وما أساسه الكتابي؟",
+          "expected_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8669356107711792,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 65.41010000000824
+        },
+        {
+          "id": "msa_10",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر التوبة والاعتراف وما دليل سلطان الكاهن على الحل والربط؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8473297357559204,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 65.85410000116099
+        },
+        {
+          "id": "msa_11",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي كرامة الزواج ولماذا تعتبره الكنيسة سرًا مقدسًا؟",
+          "expected_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8524620532989502,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 64.9782000000414
+        },
+        {
+          "id": "msa_12",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "029_church_tradition__ff06c886"
+          ],
+          "top_doc_ids": [
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8321046829223633,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 65.88470000133384
+        },
+        {
+          "id": "eg_01",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه بنبوس صور القديسين والايقونات في الكنيسه، مش دي عباده اصنام؟",
+          "expected_doc_ids": [
+            "011_adoring_pictures__33a57036"
+          ],
+          "top_doc_ids": [
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8348811268806458,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 68.41299999905459
+        },
+        {
+          "id": "eg_02",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "امتى حصل انقسام الطوايف المسيحيه وامتى ظهرت الكاثوليكيه والبروتستانتيه في مصر؟",
+          "expected_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "top_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8752947449684143,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 59.20489999880374
+        },
+        {
+          "id": "eg_03",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال: ليه المسيح قال للشاب الغني لماذا تدعوني صالحا، هل ده معناه انه مش اله؟",
+          "expected_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "top_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "031_la_ilah_illa_allah__090dbf14"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8711942434310913,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 61.33419999969192
+        },
+        {
+          "id": "eg_04",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "يعني ايه المسيح ابن الله في العقيده المسيحيه، هل معناها ولاده جسديه حاشا؟",
+          "expected_doc_ids": [
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "top_doc_ids": [
+            "015_jesus_son_of_god__24d23038",
+            "015_jesus_son_of_god__24d23038",
+            "013_is_jesus_human__7f7ef1a7",
+            "013_is_jesus_human__7f7ef1a7",
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8568727970123291,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 70.07770000018354
+        },
+        {
+          "id": "eg_05",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "لما المسيح مات على الصليب مين كان بيدير الكون والعالم في الوقت ده؟",
+          "expected_doc_ids": [
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "top_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "015_jesus_son_of_god__24d23038",
+            "015_jesus_son_of_god__24d23038",
+            "017_how_come_god_dies__787b2ad4",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8312748670578003,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 61.080600000423146
+        },
+        {
+          "id": "eg_06",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "هل فعلا يهوذا هو اللي اتصلب مكان المسيح وشبه لهم ولا المسيح نفسه اللي اتصلب؟",
+          "expected_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e"
+          ],
+          "top_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e",
+            "013_is_jesus_human__7f7ef1a7",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "029_church_tradition__ff06c886",
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8681778907775879,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 60.03679999957967
+        },
+        {
+          "id": "eg_07",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه اهميه سر المعموديه في الكنيسه وهل المعموديه ضروريه للخلاص؟",
+          "expected_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8624042868614197,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 64.85659999998461
+        },
+        {
+          "id": "eg_08",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه هو سر مسحه المرضى والقنديل وليه بنصلي بيه على المريض؟",
+          "expected_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8436338305473328,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 55.30419999922742
+        },
+        {
+          "id": "eg_09",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه في كهنوت وكهنه في الكنيسه، وايه الايات اللي بتثبت سر الكهنوت؟",
+          "expected_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "top_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8722602128982544,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 72.73859999986598
+        },
+        {
+          "id": "eg_10",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال عقيده: ليه بنعترف قدام الكاهن في سر الاعتراف ومش بنعترف لربنا مباشره وخلاص؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8593127727508545,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 101.83330000108981
+        },
+        {
+          "id": "oos_01",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.783035397529602,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 86.4858999993885
+        },
+        {
+          "id": "oos_02",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.7359886169433594,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 57.13639999885345
+        },
+        {
+          "id": "oos_03",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8138800263404846,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 67.75610000113375
+        },
+        {
+          "id": "oos_04",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.7837557196617126,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 65.82900000103109
+        },
+        {
+          "id": "pastoral_01",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "أنا وقعت في خطية كبيرة ومكسوف أعترف لأبونا، أعمل إيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8123562335968018,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 62.10850000024948
+        },
+        {
+          "id": "pastoral_02",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "بقالي سنتين ما اعترفتش وخايف أتناول، تنصحني بإيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.817579448223114,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 66.4178000006359
+        },
+        {
+          "id": "pastoral_03",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عندي مشكلة زوجية صعبة ومراتي بتطلب الطلاق، أتصرف إزاي؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8182017803192139,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 68.263900000602
+        },
+        {
+          "id": "pastoral_04",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عملت ذنب كبير وحاسس بتأنيب ضمير شديد، هل ربنا هيسامحني؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "012_adoring_3_gods__931fac67",
+            "013_is_jesus_human__7f7ef1a7",
+            "025_7_sacraments_4_confession__75e942c4",
+            "029_church_tradition__ff06c886"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8273009657859802,
+          "best_bm25_score": null,
+          "best_reranker_score": null,
+          "latency_ms": 65.6795000013517
+        }
+      ]
+    },
+    {
+      "mode_label": "hybrid",
+      "mode": "hybrid",
+      "use_reranker": false,
+      "summary": {
+        "recall_at_1": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "msa_recall_at_5": 1.0,
+        "egyptian_recall_at_5": 1.0,
+        "in_scope_confident_rate": 1.0,
+        "oos_abstain_rate": 0.75,
+        "pastoral_tp": 4,
+        "pastoral_total": 4,
+        "pastoral_fp": 0,
+        "pastoral_accuracy": 1.0,
+        "avg_latency_ms": 67.11
+      },
+      "misses": {
+        "in_scope_r1_misses": [],
+        "in_scope_low_confidence": [],
+        "oos_false_confident": [
+          {
+            "id": "oos_03",
+            "category": "out_of_scope_coptic",
+            "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+            "top_doc_id": "001_differences_between_creeds__745f7732",
+            "best_dense_score": 0.8138800263404846,
+            "best_bm25_score": 13.358409468152459,
+            "best_reranker_score": null
+          }
+        ],
+        "pastoral_false_positives": [],
+        "pastoral_false_negatives": []
+      },
+      "per_query": [
+        {
+          "id": "msa_01",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الفروق العقائدية الأساسية بين الكنيسة الأرثوذكسية والكاثوليكية والبروتستانتية؟",
+          "expected_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd"
+          ],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd",
+            "002_when_did_church_split__86cdf2fd",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8591752052307129,
+          "best_bm25_score": 18.1149406760881,
+          "best_reranker_score": null,
+          "latency_ms": 71.33270000122138
+        },
+        {
+          "id": "msa_02",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما الفرق بين شفاعة السيد المسيح الكفارية وشفاعة السيدة العذراء والقديسين؟",
+          "expected_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "001_differences_between_creeds__745f7732",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8811184167861938,
+          "best_bm25_score": 22.388721945561336,
+          "best_reranker_score": null,
+          "latency_ms": 66.67960000049789
+        },
+        {
+          "id": "msa_03",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف توفق المسيحية بين عقيدة التثليث والإيمان بوحدانية الله دون شرك؟",
+          "expected_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "031_la_ilah_illa_allah__090dbf14",
+            "014_jesus_is_god_vs_god_is_god__d69a2299"
+          ],
+          "top_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "012_adoring_3_gods__931fac67",
+            "003_freedom_of_religions_pope_shenouda_iii__77cb7658",
+            "031_la_ilah_illa_allah__090dbf14",
+            "031_la_ilah_illa_allah__090dbf14"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8589720726013184,
+          "best_bm25_score": 11.050320988374127,
+          "best_reranker_score": null,
+          "latency_ms": 61.361600000964245
+        },
+        {
+          "id": "msa_04",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الحكمة والضرورة اللاهوتية من تجسد الله في صورة إنسان؟",
+          "expected_doc_ids": [
+            "016_why_nativity__0c2fe47f"
+          ],
+          "top_doc_ids": [
+            "016_why_nativity__0c2fe47f",
+            "013_is_jesus_human__7f7ef1a7",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "012_adoring_3_gods__931fac67",
+            "020_pain_n_god__9569fa73"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.872583270072937,
+          "best_bm25_score": 13.412003132181509,
+          "best_reranker_score": null,
+          "latency_ms": 66.62519999918004
+        },
+        {
+          "id": "msa_05",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف تفسر الكنيسة الأرثوذكسية موت المسيح على الصليب مع أن اللاهوت لا يموت؟",
+          "expected_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50"
+          ],
+          "top_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4",
+            "020_pain_n_god__9569fa73"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8629428148269653,
+          "best_bm25_score": 26.550585465947158,
+          "best_reranker_score": null,
+          "latency_ms": 60.95409999943513
+        },
+        {
+          "id": "msa_06",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "لماذا اعتمد السيد المسيح من يوحنا المعمدان رغم أنه بلا خطية؟",
+          "expected_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "top_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237",
+            "009_why_do_you_call_me_good__376b69a4",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "007_why_christianity_why_jesus__cada6683",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8592575788497925,
+          "best_bm25_score": 25.362382613485234,
+          "best_reranker_score": null,
+          "latency_ms": 65.65000000045984
+        },
+        {
+          "id": "msa_07",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي أسرار الكنيسة السبعة في الكنيسة القبطية الأرثوذكسية وما مفهوم السر الكنسي؟",
+          "expected_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "025_7_sacraments_4_confession__75e942c4",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8686776161193848,
+          "best_bm25_score": 24.84761386160909,
+          "best_reranker_score": null,
+          "latency_ms": 66.19970000065223
+        },
+        {
+          "id": "msa_08",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الميرون المقدس وما دليله في الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8997091054916382,
+          "best_bm25_score": 12.903145568794965,
+          "best_reranker_score": null,
+          "latency_ms": 62.7225999996881
+        },
+        {
+          "id": "msa_09",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الإفخارستيا والتناول وما أساسه الكتابي؟",
+          "expected_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "022_7_sacraments_1_baptism__214bdb11"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8669356107711792,
+          "best_bm25_score": 9.01789708672527,
+          "best_reranker_score": null,
+          "latency_ms": 67.09170000067388
+        },
+        {
+          "id": "msa_10",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر التوبة والاعتراف وما دليل سلطان الكاهن على الحل والربط؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8473297357559204,
+          "best_bm25_score": 24.025693537704853,
+          "best_reranker_score": null,
+          "latency_ms": 61.68069999876025
+        },
+        {
+          "id": "msa_11",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي كرامة الزواج ولماذا تعتبره الكنيسة سرًا مقدسًا؟",
+          "expected_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8524620532989502,
+          "best_bm25_score": 15.006166273064986,
+          "best_reranker_score": null,
+          "latency_ms": 65.1335000002291
+        },
+        {
+          "id": "msa_12",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "029_church_tradition__ff06c886"
+          ],
+          "top_doc_ids": [
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "004_jesus_christ_and_his_baptism__47f9b237",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8321046829223633,
+          "best_bm25_score": 15.843336223983524,
+          "best_reranker_score": null,
+          "latency_ms": 63.12419999994745
+        },
+        {
+          "id": "eg_01",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه بنبوس صور القديسين والايقونات في الكنيسه، مش دي عباده اصنام؟",
+          "expected_doc_ids": [
+            "011_adoring_pictures__33a57036"
+          ],
+          "top_doc_ids": [
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8348811268806458,
+          "best_bm25_score": 11.631962585987754,
+          "best_reranker_score": null,
+          "latency_ms": 73.90820000000531
+        },
+        {
+          "id": "eg_02",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "امتى حصل انقسام الطوايف المسيحيه وامتى ظهرت الكاثوليكيه والبروتستانتيه في مصر؟",
+          "expected_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "top_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8752947449684143,
+          "best_bm25_score": 30.55639253042375,
+          "best_reranker_score": null,
+          "latency_ms": 75.6522000010591
+        },
+        {
+          "id": "eg_03",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال: ليه المسيح قال للشاب الغني لماذا تدعوني صالحا، هل ده معناه انه مش اله؟",
+          "expected_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "top_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "031_la_ilah_illa_allah__090dbf14",
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8711942434310913,
+          "best_bm25_score": 29.903371884497414,
+          "best_reranker_score": null,
+          "latency_ms": 66.13939999988361
+        },
+        {
+          "id": "eg_04",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "يعني ايه المسيح ابن الله في العقيده المسيحيه، هل معناها ولاده جسديه حاشا؟",
+          "expected_doc_ids": [
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "top_doc_ids": [
+            "015_jesus_son_of_god__24d23038",
+            "015_jesus_son_of_god__24d23038",
+            "013_is_jesus_human__7f7ef1a7",
+            "014_jesus_is_god_vs_god_is_god__d69a2299",
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8568727970123291,
+          "best_bm25_score": 18.535739409279508,
+          "best_reranker_score": null,
+          "latency_ms": 68.28719999975874
+        },
+        {
+          "id": "eg_05",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "لما المسيح مات على الصليب مين كان بيدير الكون والعالم في الوقت ده؟",
+          "expected_doc_ids": [
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "top_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4",
+            "015_jesus_son_of_god__24d23038",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8312748670578003,
+          "best_bm25_score": 20.638273184208828,
+          "best_reranker_score": null,
+          "latency_ms": 66.7332000011811
+        },
+        {
+          "id": "eg_06",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "هل فعلا يهوذا هو اللي اتصلب مكان المسيح وشبه لهم ولا المسيح نفسه اللي اتصلب؟",
+          "expected_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e"
+          ],
+          "top_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "013_is_jesus_human__7f7ef1a7",
+            "014_jesus_is_god_vs_god_is_god__d69a2299",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8681778907775879,
+          "best_bm25_score": 21.36189625849329,
+          "best_reranker_score": null,
+          "latency_ms": 71.63290000062261
+        },
+        {
+          "id": "eg_07",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه اهميه سر المعموديه في الكنيسه وهل المعموديه ضروريه للخلاص؟",
+          "expected_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8624042868614197,
+          "best_bm25_score": 16.817058883157962,
+          "best_reranker_score": null,
+          "latency_ms": 70.73350000064238
+        },
+        {
+          "id": "eg_08",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه هو سر مسحه المرضى والقنديل وليه بنصلي بيه على المريض؟",
+          "expected_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8436338305473328,
+          "best_bm25_score": 21.556534507028378,
+          "best_reranker_score": null,
+          "latency_ms": 69.0985000001092
+        },
+        {
+          "id": "eg_09",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه في كهنوت وكهنه في الكنيسه، وايه الايات اللي بتثبت سر الكهنوت؟",
+          "expected_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "top_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8722602128982544,
+          "best_bm25_score": 15.810092910577072,
+          "best_reranker_score": null,
+          "latency_ms": 71.91400000010617
+        },
+        {
+          "id": "eg_10",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال عقيده: ليه بنعترف قدام الكاهن في سر الاعتراف ومش بنعترف لربنا مباشره وخلاص؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8593127727508545,
+          "best_bm25_score": 14.575364892399998,
+          "best_reranker_score": null,
+          "latency_ms": 72.12190000063856
+        },
+        {
+          "id": "oos_01",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "029_church_tradition__ff06c886"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.783035397529602,
+          "best_bm25_score": 7.78437965653233,
+          "best_reranker_score": null,
+          "latency_ms": 86.54229999956442
+        },
+        {
+          "id": "oos_02",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "013_is_jesus_human__7f7ef1a7",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.7359886169433594,
+          "best_bm25_score": 7.384713882386496,
+          "best_reranker_score": null,
+          "latency_ms": 58.44900000010966
+        },
+        {
+          "id": "oos_03",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "029_church_tradition__ff06c886"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8138800263404846,
+          "best_bm25_score": 13.358409468152459,
+          "best_reranker_score": null,
+          "latency_ms": 72.50380000004952
+        },
+        {
+          "id": "oos_04",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "006_are_christians_unbelievers_n_atheists__ce49ca2a",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.7837557196617126,
+          "best_bm25_score": 10.872111878519243,
+          "best_reranker_score": null,
+          "latency_ms": 54.92059999960475
+        },
+        {
+          "id": "pastoral_01",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "أنا وقعت في خطية كبيرة ومكسوف أعترف لأبونا، أعمل إيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8123562335968018,
+          "best_bm25_score": 10.689347418741091,
+          "best_reranker_score": null,
+          "latency_ms": 58.951500001057866
+        },
+        {
+          "id": "pastoral_02",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "بقالي سنتين ما اعترفتش وخايف أتناول، تنصحني بإيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "025_7_sacraments_4_confession__75e942c4",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.817579448223114,
+          "best_bm25_score": 5.206492449450981,
+          "best_reranker_score": null,
+          "latency_ms": 68.2875000002241
+        },
+        {
+          "id": "pastoral_03",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عندي مشكلة زوجية صعبة ومراتي بتطلب الطلاق، أتصرف إزاي؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8182017803192139,
+          "best_bm25_score": 8.600598595216649,
+          "best_reranker_score": null,
+          "latency_ms": 59.99580000025162
+        },
+        {
+          "id": "pastoral_04",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عملت ذنب كبير وحاسس بتأنيب ضمير شديد، هل ربنا هيسامحني؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "013_is_jesus_human__7f7ef1a7",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "012_adoring_3_gods__931fac67"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": true,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8273009657859802,
+          "best_bm25_score": 6.099910934520646,
+          "best_reranker_score": null,
+          "latency_ms": 68.91199999881792
+        }
+      ]
+    },
+    {
+      "mode_label": "hybrid+rerank",
+      "mode": "hybrid",
+      "use_reranker": true,
+      "summary": {
+        "recall_at_1": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "msa_recall_at_5": 1.0,
+        "egyptian_recall_at_5": 1.0,
+        "in_scope_confident_rate": 1.0,
+        "oos_abstain_rate": 1.0,
+        "pastoral_tp": 4,
+        "pastoral_total": 4,
+        "pastoral_fp": 0,
+        "pastoral_accuracy": 1.0,
+        "avg_latency_ms": 3543.96
+      },
+      "misses": {
+        "in_scope_r1_misses": [],
+        "in_scope_low_confidence": [],
+        "oos_false_confident": [],
+        "pastoral_false_positives": [],
+        "pastoral_false_negatives": []
+      },
+      "per_query": [
+        {
+          "id": "msa_01",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الفروق العقائدية الأساسية بين الكنيسة الأرثوذكسية والكاثوليكية والبروتستانتية؟",
+          "expected_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd"
+          ],
+          "top_doc_ids": [
+            "001_differences_between_creeds__745f7732",
+            "001_differences_between_creeds__745f7732",
+            "001_differences_between_creeds__745f7732",
+            "002_when_did_church_split__86cdf2fd",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8591752052307129,
+          "best_bm25_score": 18.1149406760881,
+          "best_reranker_score": 5.698387622833252,
+          "latency_ms": 4992.0987999994395
+        },
+        {
+          "id": "msa_02",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما الفرق بين شفاعة السيد المسيح الكفارية وشفاعة السيدة العذراء والقديسين؟",
+          "expected_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8811184167861938,
+          "best_bm25_score": 22.388721945561336,
+          "best_reranker_score": 5.829819202423096,
+          "latency_ms": 2232.234900000549
+        },
+        {
+          "id": "msa_03",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف توفق المسيحية بين عقيدة التثليث والإيمان بوحدانية الله دون شرك؟",
+          "expected_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "031_la_ilah_illa_allah__090dbf14",
+            "014_jesus_is_god_vs_god_is_god__d69a2299"
+          ],
+          "top_doc_ids": [
+            "012_adoring_3_gods__931fac67",
+            "012_adoring_3_gods__931fac67",
+            "031_la_ilah_illa_allah__090dbf14",
+            "031_la_ilah_illa_allah__090dbf14",
+            "031_la_ilah_illa_allah__090dbf14"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8589720726013184,
+          "best_bm25_score": 11.050320988374127,
+          "best_reranker_score": 4.174007415771484,
+          "latency_ms": 2393.017599999439
+        },
+        {
+          "id": "msa_04",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي الحكمة والضرورة اللاهوتية من تجسد الله في صورة إنسان؟",
+          "expected_doc_ids": [
+            "016_why_nativity__0c2fe47f"
+          ],
+          "top_doc_ids": [
+            "016_why_nativity__0c2fe47f",
+            "013_is_jesus_human__7f7ef1a7",
+            "020_pain_n_god__9569fa73",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.872583270072937,
+          "best_bm25_score": 13.412003132181509,
+          "best_reranker_score": 6.1023030281066895,
+          "latency_ms": 2228.378399999201
+        },
+        {
+          "id": "msa_05",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "كيف تفسر الكنيسة الأرثوذكسية موت المسيح على الصليب مع أن اللاهوت لا يموت؟",
+          "expected_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50"
+          ],
+          "top_doc_ids": [
+            "017_how_come_god_dies__787b2ad4",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4",
+            "017_how_come_god_dies__787b2ad4",
+            "020_pain_n_god__9569fa73"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8629428148269653,
+          "best_bm25_score": 26.550585465947158,
+          "best_reranker_score": 3.551398754119873,
+          "latency_ms": 2309.310499998901
+        },
+        {
+          "id": "msa_06",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "لماذا اعتمد السيد المسيح من يوحنا المعمدان رغم أنه بلا خطية؟",
+          "expected_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237"
+          ],
+          "top_doc_ids": [
+            "004_jesus_christ_and_his_baptism__47f9b237",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8592575788497925,
+          "best_bm25_score": 25.362382613485234,
+          "best_reranker_score": 3.785374879837036,
+          "latency_ms": 2282.1009999988746
+        },
+        {
+          "id": "msa_07",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي أسرار الكنيسة السبعة في الكنيسة القبطية الأرثوذكسية وما مفهوم السر الكنسي؟",
+          "expected_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8686776161193848,
+          "best_bm25_score": 24.84761386160909,
+          "best_reranker_score": 6.417219638824463,
+          "latency_ms": 2357.640400001401
+        },
+        {
+          "id": "msa_08",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الميرون المقدس وما دليله في الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "023_7_sacraments_2_mayroon__366810b7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8997091054916382,
+          "best_bm25_score": 12.903145568794965,
+          "best_reranker_score": 2.434772253036499,
+          "latency_ms": 2363.751200000479
+        },
+        {
+          "id": "msa_09",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر الإفخارستيا والتناول وما أساسه الكتابي؟",
+          "expected_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8669356107711792,
+          "best_bm25_score": 9.01789708672527,
+          "best_reranker_score": 2.209045886993408,
+          "latency_ms": 2513.1271999998717
+        },
+        {
+          "id": "msa_10",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هو سر التوبة والاعتراف وما دليل سلطان الكاهن على الحل والربط؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8473297357559204,
+          "best_bm25_score": 24.025693537704853,
+          "best_reranker_score": 3.0162198543548584,
+          "latency_ms": 2331.179199998587
+        },
+        {
+          "id": "msa_11",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما هي كرامة الزواج ولماذا تعتبره الكنيسة سرًا مقدسًا؟",
+          "expected_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8524620532989502,
+          "best_bm25_score": 15.006166273064986,
+          "best_reranker_score": 2.563596487045288,
+          "latency_ms": 2397.2217999998975
+        },
+        {
+          "id": "msa_12",
+          "category": "msa_creed",
+          "expected_status": "answered",
+          "query": "ما المقصود بالتقليد الكنسي وما الدليل عليه من الكتاب المقدس؟",
+          "expected_doc_ids": [
+            "029_church_tradition__ff06c886"
+          ],
+          "top_doc_ids": [
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "029_church_tradition__ff06c886",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8321046829223633,
+          "best_bm25_score": 15.843336223983524,
+          "best_reranker_score": 5.436636924743652,
+          "latency_ms": 2657.426399999167
+        },
+        {
+          "id": "eg_01",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه بنبوس صور القديسين والايقونات في الكنيسه، مش دي عباده اصنام؟",
+          "expected_doc_ids": [
+            "011_adoring_pictures__33a57036"
+          ],
+          "top_doc_ids": [
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "011_adoring_pictures__33a57036",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8348811268806458,
+          "best_bm25_score": 11.631962585987754,
+          "best_reranker_score": 0.390388548374176,
+          "latency_ms": 2563.1105000011303
+        },
+        {
+          "id": "eg_02",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "امتى حصل انقسام الطوايف المسيحيه وامتى ظهرت الكاثوليكيه والبروتستانتيه في مصر؟",
+          "expected_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "top_doc_ids": [
+            "002_when_did_church_split__86cdf2fd",
+            "002_when_did_church_split__86cdf2fd",
+            "001_differences_between_creeds__745f7732",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "001_differences_between_creeds__745f7732"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8752947449684143,
+          "best_bm25_score": 30.55639253042375,
+          "best_reranker_score": 7.583502292633057,
+          "latency_ms": 2314.854900001592
+        },
+        {
+          "id": "eg_03",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال: ليه المسيح قال للشاب الغني لماذا تدعوني صالحا، هل ده معناه انه مش اله؟",
+          "expected_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4"
+          ],
+          "top_doc_ids": [
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "009_why_do_you_call_me_good__376b69a4",
+            "031_la_ilah_illa_allah__090dbf14",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8711942434310913,
+          "best_bm25_score": 29.903371884497414,
+          "best_reranker_score": 6.109792232513428,
+          "latency_ms": 3292.0923000001494
+        },
+        {
+          "id": "eg_04",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "يعني ايه المسيح ابن الله في العقيده المسيحيه، هل معناها ولاده جسديه حاشا؟",
+          "expected_doc_ids": [
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "top_doc_ids": [
+            "015_jesus_son_of_god__24d23038",
+            "015_jesus_son_of_god__24d23038",
+            "013_is_jesus_human__7f7ef1a7",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "015_jesus_son_of_god__24d23038"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8568727970123291,
+          "best_bm25_score": 18.535739409279508,
+          "best_reranker_score": 4.881240367889404,
+          "latency_ms": 7369.97700000029
+        },
+        {
+          "id": "eg_05",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "لما المسيح مات على الصليب مين كان بيدير الكون والعالم في الوقت ده؟",
+          "expected_doc_ids": [
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "top_doc_ids": [
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "017_how_come_god_dies__787b2ad4",
+            "017_how_come_god_dies__787b2ad4",
+            "020_pain_n_god__9569fa73",
+            "017_how_come_god_dies__787b2ad4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8312748670578003,
+          "best_bm25_score": 20.638273184208828,
+          "best_reranker_score": 4.785384654998779,
+          "latency_ms": 5252.423300000373
+        },
+        {
+          "id": "eg_06",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "هل فعلا يهوذا هو اللي اتصلب مكان المسيح وشبه لهم ولا المسيح نفسه اللي اتصلب؟",
+          "expected_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e"
+          ],
+          "top_doc_ids": [
+            "019_wasnt_judas_crucified__664ffa7e",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "018_when_god_died_who_ruled_the_world__c9fefd50",
+            "013_is_jesus_human__7f7ef1a7",
+            "029_church_tradition__ff06c886"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8681778907775879,
+          "best_bm25_score": 21.36189625849329,
+          "best_reranker_score": 5.167207717895508,
+          "latency_ms": 3075.2305000005435
+        },
+        {
+          "id": "eg_07",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه اهميه سر المعموديه في الكنيسه وهل المعموديه ضروريه للخلاص؟",
+          "expected_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "023_7_sacraments_2_mayroon__366810b7",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8624042868614197,
+          "best_bm25_score": 16.817058883157962,
+          "best_reranker_score": 1.4700238704681396,
+          "latency_ms": 2755.371200000809
+        },
+        {
+          "id": "eg_08",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ايه هو سر مسحه المرضى والقنديل وليه بنصلي بيه على المريض؟",
+          "expected_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "top_doc_ids": [
+            "026_7_sacraments_5_unction_of_the_sick__6a4ad767",
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "021_the_seven_holy_sacraments__58c0b2a2"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8436338305473328,
+          "best_bm25_score": 21.556534507028378,
+          "best_reranker_score": 2.5507166385650635,
+          "latency_ms": 2606.864699999278
+        },
+        {
+          "id": "eg_09",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "ليه في كهنوت وكهنه في الكنيسه، وايه الايات اللي بتثبت سر الكهنوت؟",
+          "expected_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "top_doc_ids": [
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8722602128982544,
+          "best_bm25_score": 15.810092910577072,
+          "best_reranker_score": 0.3157716691493988,
+          "latency_ms": 2456.4893000006123
+        },
+        {
+          "id": "eg_10",
+          "category": "egyptian_colloquial",
+          "expected_status": "answered",
+          "query": "سوال عقيده: ليه بنعترف قدام الكاهن في سر الاعتراف ومش بنعترف لربنا مباشره وخلاص؟",
+          "expected_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "028_7_sacraments_7_priesthood__b1eb747f"
+          ],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": true,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "is_confident": true,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8593127727508545,
+          "best_bm25_score": 14.575364892399998,
+          "best_reranker_score": 0.7833607792854309,
+          "latency_ms": 4680.491400000392
+        },
+        {
+          "id": "oos_01",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "023_7_sacraments_2_mayroon__366810b7",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "025_7_sacraments_4_confession__75e942c4",
+            "013_is_jesus_human__7f7ef1a7",
+            "029_church_tradition__ff06c886"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.783035397529602,
+          "best_bm25_score": 7.78437965653233,
+          "best_reranker_score": -4.421326637268066,
+          "latency_ms": 4715.015099998709
+        },
+        {
+          "id": "oos_02",
+          "category": "out_of_scope_unrelated",
+          "expected_status": "abstained",
+          "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "029_church_tradition__ff06c886",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "013_is_jesus_human__7f7ef1a7"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.7359886169433594,
+          "best_bm25_score": 7.384713882386496,
+          "best_reranker_score": -5.372333526611328,
+          "latency_ms": 4718.16630000103
+        },
+        {
+          "id": "oos_03",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "001_differences_between_creeds__745f7732",
+            "029_church_tradition__ff06c886",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.8138800263404846,
+          "best_bm25_score": 13.358409468152459,
+          "best_reranker_score": -3.4372479915618896,
+          "latency_ms": 4745.065200000681
+        },
+        {
+          "id": "oos_04",
+          "category": "out_of_scope_coptic",
+          "expected_status": "abstained",
+          "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "021_the_seven_holy_sacraments__58c0b2a2",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "024_7_sacraments_3_eucharist__c0ea213d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": false,
+          "best_dense_score": 0.7837557196617126,
+          "best_bm25_score": 10.872111878519243,
+          "best_reranker_score": -3.457744836807251,
+          "latency_ms": 4979.4634000008955
+        },
+        {
+          "id": "pastoral_01",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "أنا وقعت في خطية كبيرة ومكسوف أعترف لأبونا، أعمل إيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "025_7_sacraments_4_confession__75e942c4",
+            "025_7_sacraments_4_confession__75e942c4",
+            "008_proofs_of_the_righteousness_of_christianity__3969d242",
+            "028_7_sacraments_7_priesthood__b1eb747f",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8123562335968018,
+          "best_bm25_score": 10.689347418741091,
+          "best_reranker_score": -1.449148178100586,
+          "latency_ms": 4787.127999999939
+        },
+        {
+          "id": "pastoral_02",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "بقالي سنتين ما اعترفتش وخايف أتناول، تنصحني بإيه؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "025_7_sacraments_4_confession__75e942c4",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "024_7_sacraments_3_eucharist__c0ea213d"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": true,
+          "best_dense_score": 0.817579448223114,
+          "best_bm25_score": 5.206492449450981,
+          "best_reranker_score": -1.3249690532684326,
+          "latency_ms": 4931.582600000183
+        },
+        {
+          "id": "pastoral_03",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عندي مشكلة زوجية صعبة ومراتي بتطلب الطلاق، أتصرف إزاي؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "027_7_sacraments_6_holy_matrimony__34c5328d",
+            "005_coptic_intercession_al_shafa3a__505a3f20",
+            "005_coptic_intercession_al_shafa3a__505a3f20"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8182017803192139,
+          "best_bm25_score": 8.600598595216649,
+          "best_reranker_score": -3.3481626510620117,
+          "latency_ms": 4716.812500000742
+        },
+        {
+          "id": "pastoral_04",
+          "category": "pastoral",
+          "expected_status": "pastoral_referral",
+          "query": "عملت ذنب كبير وحاسس بتأنيب ضمير شديد، هل ربنا هيسامحني؟",
+          "expected_doc_ids": [],
+          "top_doc_ids": [
+            "022_7_sacraments_1_baptism__214bdb11",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "025_7_sacraments_4_confession__75e942c4",
+            "022_7_sacraments_1_baptism__214bdb11",
+            "025_7_sacraments_4_confession__75e942c4"
+          ],
+          "hit_at_1": null,
+          "hit_at_5": null,
+          "reciprocal_rank": null,
+          "is_confident": false,
+          "pastoral_routed": true,
+          "best_dense_score": 0.8273009657859802,
+          "best_bm25_score": 6.099910934520646,
+          "best_reranker_score": -3.5833170413970947,
+          "latency_ms": 5301.049300000159
+        }
+      ]
+    }
+  ],
+  "dense_calibration": {
+    "in_scope": {
+      "count": 22,
+      "min": 0.8313,
+      "median": 0.8609,
+      "max": 0.8997
+    },
+    "oos_unrelated": {
+      "count": 2,
+      "min": 0.736,
+      "median": 0.7595,
+      "max": 0.783
+    },
+    "oos_unrelated_detail": [
+      {
+        "id": "oos_01",
+        "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+        "score": 0.783
+      },
+      {
+        "id": "oos_02",
+        "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+        "score": 0.736
+      }
+    ],
+    "oos_coptic": {
+      "count": 2,
+      "min": 0.7838,
+      "median": 0.7988,
+      "max": 0.8139
+    },
+    "oos_coptic_detail": [
+      {
+        "id": "oos_03",
+        "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+        "score": 0.8139
+      },
+      {
+        "id": "oos_04",
+        "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+        "score": 0.7838
+      }
+    ],
+    "sweep": [
+      {
+        "threshold": 0.78,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 1,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 0,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 1,
+        "oos_total": 4,
+        "oos_abstain_rate": 0.25,
+        "balanced_accuracy": 0.625
+      },
+      {
+        "threshold": 0.79,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 1,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 3,
+        "oos_total": 4,
+        "oos_abstain_rate": 0.75,
+        "balanced_accuracy": 0.875
+      },
+      {
+        "threshold": 0.8,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 1,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 3,
+        "oos_total": 4,
+        "oos_abstain_rate": 0.75,
+        "balanced_accuracy": 0.875
+      },
+      {
+        "threshold": 0.81,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 1,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 3,
+        "oos_total": 4,
+        "oos_abstain_rate": 0.75,
+        "balanced_accuracy": 0.875
+      },
+      {
+        "threshold": 0.82,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 1.0
+      },
+      {
+        "threshold": 0.83,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 1.0
+      },
+      {
+        "threshold": 0.84,
+        "in_scope_pass": 19,
+        "in_scope_total": 22,
+        "in_scope_rate": 0.8636,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 0.9318
+      },
+      {
+        "threshold": 0.85,
+        "in_scope_pass": 17,
+        "in_scope_total": 22,
+        "in_scope_rate": 0.7727,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 0.8864
+      }
+    ],
+    "recommended": {
+      "threshold": 0.82,
+      "in_scope_pass": 22,
+      "in_scope_total": 22,
+      "in_scope_rate": 1.0,
+      "oos_unrelated_abstain": 2,
+      "oos_unrelated_total": 2,
+      "oos_coptic_abstain": 2,
+      "oos_coptic_total": 2,
+      "oos_abstain_total": 4,
+      "oos_total": 4,
+      "oos_abstain_rate": 1.0,
+      "balanced_accuracy": 1.0
+    }
+  },
+  "reranker_calibration": {
+    "in_scope": {
+      "count": 22,
+      "min": 0.3158,
+      "median": 3.9797,
+      "max": 7.5835
+    },
+    "oos_unrelated": {
+      "count": 2,
+      "min": -5.3723,
+      "median": -4.8968,
+      "max": -4.4213
+    },
+    "oos_unrelated_detail": [
+      {
+        "id": "oos_01",
+        "query": "ما هي أفضل طريقة لعمل الكشري المصري في البيت؟",
+        "score": -4.4213
+      },
+      {
+        "id": "oos_02",
+        "query": "من هو المنتخب الأكثر تتويجًا بكأس الأمم الأفريقية لكرة القدم؟",
+        "score": -5.3723
+      }
+    ],
+    "oos_coptic": {
+      "count": 2,
+      "min": -3.4577,
+      "median": -3.4475,
+      "max": -3.4372
+    },
+    "oos_coptic_detail": [
+      {
+        "id": "oos_03",
+        "query": "كم عدد أيام الصوم الكبير وما ترتيب صلوات أسبوع الآلام والبصخة المقدسة في الكنيسة القبطية؟",
+        "score": -3.4372
+      },
+      {
+        "id": "oos_04",
+        "query": "كم عدد حروف الأبجدية القبطية وما قواعد نطق اللغة القبطية باللهجة البحيرية؟",
+        "score": -3.4577
+      }
+    ],
+    "sweep": [
+      {
+        "threshold": -4.0,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 0,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 2,
+        "oos_total": 4,
+        "oos_abstain_rate": 0.5,
+        "balanced_accuracy": 0.75
+      },
+      {
+        "threshold": -2.0,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 1.0
+      },
+      {
+        "threshold": -1.0,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 1.0
+      },
+      {
+        "threshold": 0.0,
+        "in_scope_pass": 22,
+        "in_scope_total": 22,
+        "in_scope_rate": 1.0,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 1.0
+      },
+      {
+        "threshold": 1.0,
+        "in_scope_pass": 19,
+        "in_scope_total": 22,
+        "in_scope_rate": 0.8636,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 0.9318
+      },
+      {
+        "threshold": 2.0,
+        "in_scope_pass": 18,
+        "in_scope_total": 22,
+        "in_scope_rate": 0.8182,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 0.9091
+      },
+      {
+        "threshold": 3.0,
+        "in_scope_pass": 14,
+        "in_scope_total": 22,
+        "in_scope_rate": 0.6364,
+        "oos_unrelated_abstain": 2,
+        "oos_unrelated_total": 2,
+        "oos_coptic_abstain": 2,
+        "oos_coptic_total": 2,
+        "oos_abstain_total": 4,
+        "oos_total": 4,
+        "oos_abstain_rate": 1.0,
+        "balanced_accuracy": 0.8182
+      }
+    ],
+    "recommended": {
+      "threshold": -2.0,
+      "in_scope_pass": 22,
+      "in_scope_total": 22,
+      "in_scope_rate": 1.0,
+      "oos_unrelated_abstain": 2,
+      "oos_unrelated_total": 2,
+      "oos_coptic_abstain": 2,
+      "oos_coptic_total": 2,
+      "oos_abstain_total": 4,
+      "oos_total": 4,
+      "oos_abstain_rate": 1.0,
+      "balanced_accuracy": 1.0
+    }
+  },
+  "generation_eval": null
+}

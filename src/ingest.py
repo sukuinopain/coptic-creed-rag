@@ -149,7 +149,8 @@ QUESTION_MARKER_RE = re.compile(
 )
 ANSWER_MARKER_RE = re.compile(
     rf"^\s*(?:ال)?[إأا]{_DIACRITICS}ج{_DIACRITICS}ا{_DIACRITICS}ب{_DIACRITICS}[ةه]"
-    r"(?:\s+قداسة\s+البابا(?:\s+شنودة(?:\s+الثالث)?)?)?\s*[:\-–—]?\s*"
+    r"(?:\s+قداسة\s+البابا(?:\s+شنودة(?:\s+الثالث)?)?)?"
+    r"(?:\s*\([0-9٠-٩]+\))?\s*[:\-–—]?\s*"
     rf"|^\s*(?:ال)?ج{_DIACRITICS}و{_DIACRITICS}ا{_DIACRITICS}ب\s*[:\-–—]?\s*"
     r"|^\s*رد\s+قداسة\s+البابا(?:\s+شنودة(?:\s+الثالث)?)?\s*[:\-–—]?\s*"
     r"|^\s*ج\s*[:\-–—]\s*"
@@ -672,6 +673,44 @@ def _clean_container_in_place(container: Tag) -> None:
             tag.decompose()
 
 
+def _collect_block_paragraphs(
+    node: Tag,
+    block_tags: set[str],
+    out: list[str],
+) -> None:
+    """Recursively extract paragraphs in document order without dropping text around nested blocks.
+
+    Legacy FrontPage HTML occasionally leaves ``<p>`` unclosed before footnotes or subheadings,
+    causing ``lxml`` to nest subsequent ``<p>``/``<h6>`` tags inside an earlier ``<p>``.
+    Flushing inline siblings before recursing into nested block elements preserves every
+    paragraph exactly once without duplication.
+    """
+    from bs4 import NavigableString
+
+    inline_buf: list[str] = []
+
+    def _flush() -> None:
+        if not inline_buf:
+            return
+        text = _normalize_inline_ws("".join(inline_buf))
+        inline_buf.clear()
+        text = FOOTNOTE_SITE_BOILERPLATE_RE.sub("", text).strip()
+        if text and not DECORATIVE_SEPARATOR_RE.match(text):
+            out.append(text)
+
+    for child in node.children:
+        if isinstance(child, NavigableString):
+            inline_buf.append(str(child))
+        elif isinstance(child, Tag):
+            if child.name in block_tags or child.find(list(block_tags)) is not None:
+                _flush()
+                _collect_block_paragraphs(child, block_tags, out)
+            else:
+                inline_buf.append(child.get_text())
+
+    _flush()
+
+
 def _extract_paragraphs(container: Tag) -> tuple[list[str], int, list[str]]:
     """Extract clean paragraphs from a cleaned container, preserving inline link text.
 
@@ -685,16 +724,8 @@ def _extract_paragraphs(container: Tag) -> tuple[list[str], int, list[str]]:
     block_tags = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote"}
     raw_paragraphs: list[str] = []
 
-    blocks = container.find_all(list(block_tags))
-    if blocks:
-        for block in blocks:
-            # Skip outer block containers that simply wrap nested <p>/<li> blocks.
-            if block.find(list(block_tags)) is not None:
-                continue
-            text = _normalize_inline_ws(block.get_text())
-            text = FOOTNOTE_SITE_BOILERPLATE_RE.sub("", text).strip()
-            if text and not DECORATIVE_SEPARATOR_RE.match(text):
-                raw_paragraphs.append(text)
+    if container.find(list(block_tags)) is not None:
+        _collect_block_paragraphs(container, block_tags, raw_paragraphs)
     else:
         # Fallback for legacy HTML that uses plain text + <br> without <p> tags.
         whole = container.get_text(BR_SENTINEL)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -21,6 +22,7 @@ def test_ui_helpers_environment_readiness_and_models(
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("LLM_MODEL", raising=False)
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("GEMINI_USE_VERTEX", raising=False)
 
     missing_env = tmp_path / "empty.env"
     missing_env.write_text("", encoding="utf-8")
@@ -29,12 +31,44 @@ def test_ui_helpers_environment_readiness_and_models(
         corpus_path=tmp_path / "missing.jsonl",
         chroma_dir=tmp_path / "missing_chroma",
         dotenv_path=missing_env,
+        secrets={},
     )
     assert status_missing.retrieval_ready is False
+    assert status_missing.can_build_index is False
     assert status_missing.api_key_configured is False
 
+    # Fallback to st.secrets when env vars are absent.
+    status_from_secrets = ui_helpers.check_environment_readiness(
+        corpus_path=tmp_path / "missing.jsonl",
+        chroma_dir=tmp_path / "missing_chroma",
+        dotenv_path=missing_env,
+        secrets={
+            "GEMINI_API_KEY": "AQ.from_secrets",
+            "LLM_MODEL": "gemini-3.5-flash",
+            "LLM_PROVIDER": "gemini",
+            "GEMINI_USE_VERTEX": "false",
+        },
+    )
+    assert status_from_secrets.api_key_configured is True
+    assert status_from_secrets.default_model == "gemini-3.5-flash"
+    assert status_from_secrets.default_provider == "gemini"
+
+    # Explicit env var takes precedence over secrets.
+    monkeypatch.setenv("LLM_MODEL", "gemini-3.5-flash-lite")
+    assert (
+        ui_helpers.get_config_value("LLM_MODEL", secrets={"LLM_MODEL": "gemini-3.5-flash"})
+        == "gemini-3.5-flash-lite"
+    )
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+
     corpus = tmp_path / "corpus.jsonl"
-    corpus.write_text("{}\n", encoding="utf-8")
+    corpus.write_text(
+        json.dumps({"doc_id": "d1", "topic": "الثالوث واللاهوت"}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     chroma_dir = tmp_path / "chroma_db"
     chroma_dir.mkdir()
     (chroma_dir / "chroma.sqlite3").write_bytes(b"")
@@ -48,15 +82,83 @@ def test_ui_helpers_environment_readiness_and_models(
         corpus_path=corpus,
         chroma_dir=chroma_dir,
         dotenv_path=env_file,
+        secrets={},
     )
     assert status_ready.retrieval_ready is True
     assert status_ready.api_key_configured is True
     assert status_ready.default_model == "gemini-3.5-flash"
 
+    summary = ui_helpers.load_corpus_summary(corpus)
+    assert summary.doc_count == 1
+    assert summary.chunk_count == 1
+    assert summary.topic_doc_counts == {"الثالوث واللاهوت": 1}
+
     models = ui_helpers.get_available_models("custom-qwen-model")
     assert models[0] == "custom-qwen-model"
     assert "gemini-3.5-flash-lite" in models
     assert "gemini-3.5-flash" in models
+
+
+def test_feedback_record_schema_append_and_readonly_fs(tmp_path: Path) -> None:
+    sample_msg = {
+        "id": "msg_1",
+        "role": "assistant",
+        "content": "إجابة موثّقة حول عقيدة الثالوث القدوس [1].",
+        "status": "answered",
+        "user_query": "ما معنى الثالوث؟",
+        "topic_filter": "الثالوث واللاهوت",
+        "citations": [{"doc_id": "012_adoring_3_gods__931fac67"}],
+        "verification": {"passed": True},
+        "debug": {
+            "status": "answered",
+            "model": "gemini/gemini-3.5-flash-lite",
+            "mode": "hybrid",
+            "rerank_mode": "auto",
+            "topic_filter": "الثالوث واللاهوت",
+        },
+    }
+    record = ui_helpers.build_feedback_record(
+        msg=sample_msg,
+        rating="down",
+        reason="مصدر غير دقيق",
+        comment="أحتاج شاهدًا إضافيًا",
+    )
+    expected_keys = {
+        "timestamp",
+        "rating",
+        "reason",
+        "comment",
+        "query",
+        "status",
+        "model",
+        "retrieval_mode",
+        "rerank_mode",
+        "topic_filter",
+        "cited_doc_ids",
+        "verification_passed",
+        "answer_preview",
+    }
+    assert set(record.keys()) == expected_keys
+    assert record["rating"] == "down"
+    assert record["reason"] == "مصدر غير دقيق"
+    assert record["cited_doc_ids"] == ["012_adoring_3_gods__931fac67"]
+    assert record["verification_passed"] is True
+
+    fb_path = tmp_path / "nested" / "feedback.jsonl"
+    ok, err = ui_helpers.append_feedback_record(record, feedback_path=fb_path)
+    assert ok is True
+    assert err is None
+    raw_text = fb_path.read_text(encoding="utf-8")
+    assert "مصدر غير دقيق" in raw_text
+    assert "\\u0645" not in raw_text
+    loaded = json.loads(raw_text.strip())
+    assert loaded["topic_filter"] == "الثالوث واللاهوت"
+
+    # Read-only / OSError is handled gracefully without raising.
+    with patch.object(Path, "open", side_effect=OSError("Read-only file system")):
+        ok_fail, err_fail = ui_helpers.append_feedback_record(record, feedback_path=fb_path)
+    assert ok_fail is False
+    assert err_fail and "Read-only" in err_fail
 
 
 def test_app_graceful_missing_index_and_api_key_banners() -> None:
@@ -297,3 +399,341 @@ def test_build_followup_context_guards_abstained_and_pastoral_turns() -> None:
             {"role": "assistant", "content": "رد", "status": blocked, "retrieved_chunks": [chunk]},
         ]
         assert ui_helpers.build_followup_context(blocked_hist) is None
+
+
+def test_app_always_shows_verification_warning_banner_even_when_debug_off() -> None:
+    ready_status = ui_helpers.EnvironmentStatus(
+        corpus_exists=True,
+        chroma_exists=True,
+        api_key_configured=True,
+        default_model="gemini-3.5-flash-lite",
+        default_provider="gemini",
+    )
+
+    def _warn_reply(**_kwargs):
+        return {
+            "role": "assistant",
+            "content": "إجابة موثّقة بعد إزالة الشاهد غير المطابق [1].",
+            "status": "answered",
+            "is_followup": False,
+            "followup_type": "none",
+            "simplification_level": 0,
+            "topic_title": "سر التوبة والاعتراف",
+            "root_query": "ما هو سر الاعتراف؟",
+            "citations": [],
+            "retrieved_chunks": [],
+            "verification": {
+                "passed": False,
+                "terminology_fixes": ["الآب الكاهن -> الأب الكاهن"],
+                "formatting_fixed": False,
+                "verified_verses": [],
+                "ungrounded_verses": ["يو 3: 16"],
+                "retried": True,
+                "warnings": [
+                    "تمت إزالة شواهد كتابية غير مطابقة حرفيًا للنصوص المسترجعة: يو 3: 16."
+                ],
+            },
+            "debug": {
+                "status": "answered",
+                "is_followup": False,
+                "followup_type": "none",
+                "simplification_level": 0,
+                "model": "gemini/gemini-3.5-flash-lite",
+                "latency_ms": 5000.0,
+                "mode": "hybrid",
+                "rerank_mode": "auto",
+                "reranked": False,
+                "best_dense_score": 0.87,
+                "best_bm25_score": 12.0,
+                "best_reranker_score": None,
+                "confidence_reason": "dense_cosine=0.8700 >= 0.8200",
+            },
+        }
+
+    with (
+        patch("src.ui_helpers.check_environment_readiness", return_value=ready_status),
+        patch("src.ui_helpers.build_retriever", return_value=object()),
+        patch("src.ui_helpers.run_rag_query", side_effect=_warn_reply),
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+        # Explicitly turn OFF the technical debug toggle.
+        at.toggle(key="show_debug").set_value(False).run()
+        at.chat_input[0].set_value("ما هو سر الاعتراف؟").run()
+
+        assert not at.exception
+        # Verification warning banner MUST still render even with debug OFF!
+        assert len(at.warning) == 1
+        assert "يو 3: 16" in at.warning[0].value
+
+
+def test_app_feedback_up_down_and_duplicate_guard() -> None:
+    ready_status = ui_helpers.EnvironmentStatus(
+        corpus_exists=True,
+        chroma_exists=True,
+        api_key_configured=True,
+        default_model="gemini-3.5-flash-lite",
+        default_provider="gemini",
+    )
+    saved_records: list[dict[str, object]] = []
+
+    def _capture_feedback(record, **_kwargs):
+        saved_records.append(dict(record))
+        return True, None
+
+    def _fake_reply(*, query: str, **_kwargs):
+        if "الصوم" in query:
+            return {
+                "role": "assistant",
+                "content": ABSTENTION_MESSAGE,
+                "status": "abstained",
+                "user_query": query,
+                "citations": [],
+                "retrieved_chunks": [],
+                "verification": None,
+                "debug": {
+                    "status": "abstained",
+                    "model": "gemini/gemini-3.5-flash-lite",
+                    "mode": "hybrid",
+                    "rerank_mode": "auto",
+                    "latency_ms": 150.0,
+                },
+            }
+        return {
+            "role": "assistant",
+            "content": "إجابة موثّقة عن الشفاعة [1].",
+            "status": "answered",
+            "user_query": query,
+            "citations": [{"index": 1, "doc_id": "005_shafa3a", "question_title": "الشفاعة"}],
+            "retrieved_chunks": [],
+            "verification": {"passed": True, "verified_verses": []},
+            "debug": {
+                "status": "answered",
+                "model": "gemini/gemini-3.5-flash-lite",
+                "mode": "hybrid",
+                "rerank_mode": "auto",
+                "latency_ms": 300.0,
+            },
+        }
+
+    with (
+        patch("src.ui_helpers.check_environment_readiness", return_value=ready_status),
+        patch("src.ui_helpers.build_retriever", return_value=object()),
+        patch("src.ui_helpers.run_rag_query", side_effect=_fake_reply),
+        patch("src.ui_helpers.append_feedback_record", side_effect=_capture_feedback),
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+
+        # 1. Answered turn -> thumbs up logs immediately and blocks duplicate submits.
+        at.chat_input[0].set_value("ما هي الشفاعة؟").run()
+        msg1_id = at.session_state["messages"][-1]["id"]
+        at.button(key=f"fb_up_{msg1_id}").click().run()
+        assert not at.exception
+        assert len(saved_records) == 1
+        assert saved_records[0]["rating"] == "up"
+        assert saved_records[0]["cited_doc_ids"] == ["005_shafa3a"]
+        assert at.session_state["feedback_submitted"][msg1_id] == "up"
+        assert not [b for b in at.button if b.key == f"fb_up_{msg1_id}"]
+
+        # 2. Abstained turn -> thumbs down opens inline 4-reason form and submits once.
+        at.chat_input[0].set_value("كم عدد أيام الصوم الكبير؟").run()
+        msg2_id = at.session_state["messages"][-1]["id"]
+        at.button(key=f"fb_down_{msg2_id}").click().run()
+        assert not at.exception
+        at.radio(key=f"fb_reason_{msg2_id}").set_value("مصدر غير دقيق")
+        at.text_input(key=f"fb_comment_{msg2_id}").set_value("سؤال عن الصوم")
+        # Submit the inline form.
+        submit_btn = [b for b in at.button if "إرسال الملاحظة" in b.label][0]
+        submit_btn.click().run()
+        assert not at.exception
+        assert len(saved_records) == 2
+        assert saved_records[1]["rating"] == "down"
+        assert saved_records[1]["reason"] == "مصدر غير دقيق"
+        assert saved_records[1]["comment"] == "سؤال عن الصوم"
+        assert saved_records[1]["status"] == "abstained"
+        assert at.session_state["feedback_submitted"][msg2_id] == "down"
+
+
+def test_app_topic_filter_wiring_and_abstained_hint() -> None:
+    ready_status = ui_helpers.EnvironmentStatus(
+        corpus_exists=True,
+        chroma_exists=True,
+        api_key_configured=True,
+        default_model="gemini-3.5-flash-lite",
+        default_provider="gemini",
+    )
+    summary = ui_helpers.CorpusSummary(
+        doc_count=119,
+        chunk_count=491,
+        topic_doc_counts={
+            "التجسد ولاهوت المسيح": 27,
+            "الأسرار السبعة والكهنوت": 12,
+        },
+    )
+    captured_topics: list[str | None] = []
+
+    def _capture_query(*, query: str, topic: str | None = None, **_kwargs):
+        captured_topics.append(topic)
+        return {
+            "role": "assistant",
+            "content": ABSTENTION_MESSAGE,
+            "status": "abstained",
+            "topic_filter": topic,
+            "user_query": query,
+            "citations": [],
+            "retrieved_chunks": [],
+            "verification": None,
+            "debug": {
+                "status": "abstained",
+                "topic_filter": topic,
+                "model": "gemini/gemini-3.5-flash-lite",
+                "mode": "hybrid",
+                "rerank_mode": "auto",
+                "latency_ms": 80.0,
+            },
+        }
+
+    import streamlit as st
+
+    st.cache_data.clear()
+    st.cache_resource.clear()
+
+    with (
+        patch("src.ui_helpers.check_environment_readiness", return_value=ready_status),
+        patch("src.ui_helpers.load_corpus_summary", return_value=summary),
+        patch("src.ui_helpers.build_retriever", return_value=object()),
+        patch("src.ui_helpers.run_rag_query", side_effect=_capture_query),
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+        at.selectbox(key="topic_filter").set_value("الأسرار السبعة والكهنوت").run()
+        at.chat_input[0].set_value("ما هو الثالوث؟").run()
+
+        assert not at.exception
+        assert captured_topics == ["الأسرار السبعة والكهنوت"]
+        assert len(at.warning) == 1
+        assert "الأسرار السبعة والكهنوت" in at.warning[0].value
+        assert "الكل" in at.warning[0].value
+
+
+def test_app_one_click_index_builder_when_corpus_present() -> None:
+    can_build_status = ui_helpers.EnvironmentStatus(
+        corpus_exists=True,
+        chroma_exists=False,
+        api_key_configured=True,
+        default_model="gemini-3.5-flash-lite",
+        default_provider="gemini",
+    )
+    built_calls: list[bool] = []
+
+    def _fake_build_index() -> int:
+        built_calls.append(True)
+        return 491
+
+    with (
+        patch("src.ui_helpers.check_environment_readiness", return_value=can_build_status),
+        patch("src.ui_helpers.build_vector_index", side_effect=_fake_build_index),
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+        assert not at.exception
+        assert [b for b in at.button if b.key == "build_index_now"]
+        at.button(key="build_index_now").click().run()
+        assert not at.exception
+        assert built_calls == [True]
+
+
+def test_app_disables_feedback_buttons_while_generating_and_tracks_recent_answers() -> None:
+    # 1. Verify build_followup_context retains up to last 3 answers in a clarification chain.
+    chunk = RetrievedChunk(
+        chunk_id="c1",
+        doc_id="d1",
+        chunk_index=1,
+        total_chunks=1,
+        url="https://st-takla.org/d1.html",
+        book="b",
+        section="s",
+        author=None,
+        question_number=44,
+        question_title="أقنوم",
+        references=[],
+        word_count=5,
+        text_display="نص",
+        text_search="نص",
+        rank=1,
+        score=0.5,
+    )
+    chain = [
+        {"role": "user", "content": "ما معنى أقنوم؟"},
+        {
+            "role": "assistant",
+            "content": "الشرح الأول [1]",
+            "status": "answered",
+            "followup_type": "none",
+            "simplification_level": 0,
+            "root_query": "ما معنى أقنوم؟",
+            "retrieved_chunks": [chunk],
+        },
+        {"role": "user", "content": "وضحلي اكتر"},
+        {
+            "role": "assistant",
+            "content": "الشرح الثاني [1]",
+            "status": "answered",
+            "followup_type": "clarification",
+            "simplification_level": 1,
+            "root_query": "ما معنى أقنوم؟",
+            "retrieved_chunks": [chunk],
+        },
+        {"role": "user", "content": "ابسط من كده"},
+        {
+            "role": "assistant",
+            "content": "الشرح الثالث [1]",
+            "status": "answered",
+            "followup_type": "clarification",
+            "simplification_level": 2,
+            "root_query": "ما معنى أقنوم؟",
+            "retrieved_chunks": [chunk],
+        },
+    ]
+    ctx = ui_helpers.build_followup_context(chain)
+    assert ctx is not None
+    assert ctx.previous_answers == ("الشرح الأول [1]", "الشرح الثاني [1]", "الشرح الثالث [1]")
+
+    # 2. Verify feedback buttons & chat input render disabled=True while is_generating is True.
+    ready_status = ui_helpers.EnvironmentStatus(
+        corpus_exists=True,
+        chroma_exists=True,
+        api_key_configured=True,
+        default_model="gemini-3.5-flash-lite",
+        default_provider="gemini",
+    )
+    with (
+        patch("src.ui_helpers.check_environment_readiness", return_value=ready_status),
+        patch("src.ui_helpers.build_retriever", return_value=object()),
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.session_state["messages"] = [
+            {"id": "u1", "role": "user", "content": "ما معنى أقنوم؟"},
+            {
+                "id": "a1",
+                "role": "assistant",
+                "content": "إجابة موثّقة [1].",
+                "status": "answered",
+                "user_query": "ما معنى أقنوم؟",
+                "citations": [],
+                "retrieved_chunks": [],
+                "verification": None,
+                "debug": {
+                    "status": "answered",
+                    "model": "gemini/gemini-3.5-flash-lite",
+                    "mode": "hybrid",
+                    "rerank_mode": "auto",
+                    "latency_ms": 200.0,
+                },
+            },
+        ]
+        at.session_state["is_generating"] = True
+        at.session_state["pending_query"] = None
+        at.run()
+
+        assert not at.exception
+        assert at.button(key="fb_up_a1").disabled is True
+        assert at.button(key="fb_down_a1").disabled is True
+        assert at.chat_input[0].disabled is True

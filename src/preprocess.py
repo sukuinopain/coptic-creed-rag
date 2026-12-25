@@ -26,6 +26,203 @@ DEFAULT_SOFT_MAX_WORDS = 400
 DEFAULT_OVERLAP_MIN_WORDS = 35
 DEFAULT_OVERLAP_MAX_WORDS = 50
 MIN_TAIL_CHUNK_WORDS = 30
+MAX_PART1_QUESTION_WORDS = 160
+
+TOPIC_TRINITY = "الثالوث واللاهوت"
+TOPIC_INCARNATION = "التجسد ولاهوت المسيح"
+TOPIC_REDEMPTION = "الفداء والصليب والقيامة"
+TOPIC_SACRAMENTS = "الأسرار السبعة والكهنوت"
+TOPIC_DENOMINATIONS = "الطوائف والانشقاقات"
+TOPIC_TRADITION = "الشفاعة والتقليد والأبدية"
+TOPIC_APOLOGETICS = "الدفاعيات وحوار الأديان"
+TOPIC_GENERAL = "عقيدة عامة"
+
+VALID_TOPICS: tuple[str, ...] = (
+    TOPIC_TRINITY,
+    TOPIC_INCARNATION,
+    TOPIC_REDEMPTION,
+    TOPIC_SACRAMENTS,
+    TOPIC_DENOMINATIONS,
+    TOPIC_TRADITION,
+    TOPIC_APOLOGETICS,
+    TOPIC_GENERAL,
+)
+
+# Deterministic keyword-priority rules applied to normalized Arabic text.
+TOPIC_KEYWORD_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        TOPIC_SACRAMENTS,
+        (
+            "اسرار الكنيسه",
+            "الاسرار السبعه",
+            "سر المعموديه",
+            "المعموديه",
+            "معموديه الاطفال",
+            "معموديه النساء",
+            "سر الميرون",
+            "الميرون",
+            "سر التناول",
+            "الافخارستيا",
+            "سر التوبه والاعتراف",
+            "سر الاعتراف",
+            "سر مسحه المرضي",
+            "مسحه المرضي",
+            "سر الزيجه",
+            "الزواج هو سرا مقدسا",
+            "كرامه الزواج",
+            "سر الكهنوت",
+            "درجات الكهنوت",
+            "رتب الاكليروس",
+            "الكهنوت",
+            "المذبح في الكنيسه",
+        ),
+    ),
+    (
+        TOPIC_DENOMINATIONS,
+        (
+            "الطوايف المسيحيه",
+            "طايفه الكاثوليك",
+            "طايفه البروتستانت",
+            "انفصال المذاهب",
+            "نشاه الطوايف",
+            "الارثوذكسيه الكاثوليكيه البروتستانتيه",
+            "الكنيسه القبطيه الارثوذكسيه",
+            "الخمسينيين",
+            "الخمسينيون",
+            "الحكم الالفي",
+            "الادفنتست",
+            "اتبع اي عقيده او طايفه",
+            "العقيده الارثوذكسيه",
+            "الوحده علي حساب العقيده",
+            "الاقتناع بالعقيده الارثوذكسيه",
+        ),
+    ),
+    (
+        TOPIC_TRADITION,
+        (
+            "شفاعه القديسين",
+            "التشفع بالقديسين",
+            "الشفاعه التوسليه",
+            "الشفاعه الكفاريه",
+            "الصور في المسيحي",
+            "تعبدون الصور",
+            "الايقونات",
+            "التقليد الكنسي",
+            "بدعه المطهر",
+            "المطهر",
+            "ارواح البشر بعد الموت",
+            "عذاب للاشرار",
+            "الجحيم والعذاب",
+            "سقوط الملايكه",
+            "موت الشيطان",
+            "عباده الشيطان",
+            "يتزوج الشيطان",
+        ),
+    ),
+    (
+        TOPIC_APOLOGETICS,
+        (
+            "القران",
+            "الاسلام",
+            "رسول الاسلام",
+            "محمد رسول",
+            "نبوه محمد",
+            "روايه عزازيل",
+            "عزازيل",
+            "الالحاد",
+            "حريه الاديان",
+            "الاديان الاخري",
+            "كفره",
+            "ارهابي",
+            "الايمان المسيحي",
+            "صحه الايمان المسيحي",
+            "قصيده اعباد المسيح",
+            "ابن الجوزيه",
+            "اليهود ولا النصاري",
+            "عدد تابعيه",
+            "بطش بشر",
+            "ترك المسيحيه",
+            "اتخذ الرحمن ولدا",
+        ),
+    ),
+    (
+        TOPIC_REDEMPTION,
+        (
+            "الصليب",
+            "الصلب",
+            "صلب يهوذا",
+            "شبه لهم",
+            "الفداء",
+            "كفاره",
+            "الخطيه الجديه",
+            "خطيه ادم",
+            "وراثه الخطيه",
+            "رفع العقوبه",
+            "عقاب الخطيه",
+            "يموت عن العالم",
+            "يموت الله",
+            "موت الله",
+            "مات المسيح",
+            "موت المسيح",
+            "قيامه المسيح",
+            "الخلاص في المفهوم المسيحي",
+            "الخلاص ومحو العقوبه",
+            "بعد الخلاص",
+            "يغفر لادم",
+            "ما زالوا يخطيون",
+            "الالام تليق بالله",
+        ),
+    ),
+    (
+        TOPIC_TRINITY,
+        (
+            "التثليث",
+            "الثالوث",
+            "الاقانيم",
+            "اقنوم",
+            "الروح القدس",
+            "الباركليت",
+            "باركليط",
+            "التجديف علي الروح",
+            "وحدانيه الله",
+            "مشركون بالله",
+            "شركا بالله",
+            "لا تقولوا ثلاثه",
+            "ثلاثه انما الله واحد",
+            "الله لم يره احد",
+            "كيف راوا الله",
+        ),
+    ),
+    (
+        TOPIC_INCARNATION,
+        (
+            "التجسد",
+            "تجسد",
+            "لاهوت المسيح",
+            "اللاهوت والناسوت",
+            "ابن الله",
+            "بنوه المسيح",
+            "ابن الانسان",
+            "لماذا تدعوني صالحا",
+            "ابي اعظم مني",
+            "صعود المسيح",
+            "معجزات المسيح",
+            "اقامه المسيح للموتي",
+            "قبل ان يكون ابراهيم",
+            "المسيح يصلي",
+            "يجوع ويعطش",
+            "يموت يعطش يتعب",
+            "انسان ام اله",
+            "خلق ادم وولاده المسيح",
+            "خيانه اليهود",
+            "لا تلمسيني",
+            "دفع الي",
+            "الله غير المحدود",
+            "اللامحدود والمحدود",
+            "احتاج المسيح للمعموديه",
+        ),
+    ),
+)
 
 # Unicode ranges for Arabic diacritics (tashkeel + Quranic annotation marks) and kashida.
 ARABIC_DIACRITICS_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
@@ -107,6 +304,27 @@ SITE_PLUG_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"[ \t]+هنا في موقع الأنبا تكلا[ \t]*(?:هيمانوت)?[^.!؟\n]{0,60}\.?",
         re.MULTILINE,
     ),
+    # Inline parenthetical / dashed Bible-text plugs:
+    # "(نص الإنجيل موجود هنا بموقع الأنبا تكلا)" / "– نص الكتاب المقدس كاملًا هنا بموقع الأنبا تكلا"
+    re.compile(
+        r"[ \t]*\(\s*نص[ \t]+(?:الإنجيل|الكتاب المقدس)[^()]{0,60}موقع الأنبا تكلا[^()]{0,40}\)"
+    ),
+    re.compile(
+        r"[ \t]*[–—\-][ \t]*نص[ \t]+(?:الإنجيل|الكتاب المقدس)"
+        r"[^.\n؟!]{0,60}موقع الأنبا تكلا[ \t]*(?:هيمانوت)?\.?"
+    ),
+    # Inline cross-section plugs mentioning other St-Takla sections.
+    re.compile(
+        r"[،,]?[ \t]*وقد[ \t]+تحدثنا[ \t]+عن[ \t]+هذا[ \t]+الموضوع"
+        r"[ \t]+هنا[ \t]+في[ \t]+موقع الأنبا تكلا[ \t]*(?:هيمانوت)?"
+        r"(?:[ \t]+في[ \t]+(?:أقسام|مقالات|أسئلة)[ \t]+أخرى)?"
+    ),
+    # Trailing site attribution footnote line: "(*) المصدر: من مقالات وأبحاث موقع الأنبا تكلا..."
+    re.compile(
+        r"^[ \t]*(?:\*\s*مرجع\s*:\s*)?\(\*\)[ \t]*(?:ال)?مصدر\s*:[ \t]*"
+        r"من مقالات وأبحاث موقع الأنبا تكلا[ \t]*(?:هيمانوت)?[^\n]*$",
+        re.MULTILINE,
+    ),
 )
 
 # Sentence boundary splitter for Arabic and Latin punctuation.
@@ -124,6 +342,7 @@ class CorpusChunk:
     url: str
     book: str
     section: str
+    topic: str
     author: str | None
     question_number: int | None
     question_title: str
@@ -193,6 +412,46 @@ def normalize_arabic_search(text: str) -> str:
     normalized = SEARCH_NON_WORD_RE.sub(" ", normalized)
     normalized = re.sub(r"\s+", " ", normalized).strip().lower()
     return normalized
+
+
+def classify_topic(
+    question_title: str,
+    question_text: str = "",
+    answer_text: str = "",
+) -> str:
+    """Deterministically assign a canonical Arabic doctrinal topic to a Q&A record."""
+    t_norm = normalize_arabic_search(question_title)
+    q_norm = normalize_arabic_search(question_text)
+    a_head = normalize_arabic_search(" ".join(answer_text.split()[:150]))
+
+    # High-precision disambiguation for overlapping title phrases.
+    if "احتاج المسيح للمعموديه" in t_norm or "تعمد من يوحنا المعمدان" in q_norm:
+        return TOPIC_INCARNATION
+    if "رسم الثالوث" in t_norm:
+        return TOPIC_TRINITY
+    if "صلب يهوذا" in t_norm or "شبه لهم" in t_norm:
+        return TOPIC_REDEMPTION
+    if "الصليب هل نكرمه" in t_norm:
+        return TOPIC_REDEMPTION
+    if "وحدانيه الله هي عقيده" in t_norm or "لا تقولوا ثلاثه" in t_norm:
+        return TOPIC_TRINITY
+    if "محمد رسول الاسلام هو الروح القدس" in t_norm:
+        return TOPIC_APOLOGETICS
+
+    scores: dict[str, float] = {topic: 0.0 for topic, _ in TOPIC_KEYWORD_RULES}
+    for topic, keywords in TOPIC_KEYWORD_RULES:
+        for kw in keywords:
+            if kw in t_norm:
+                scores[topic] += 4.0
+            if kw in q_norm:
+                scores[topic] += 1.5
+            if kw in a_head:
+                scores[topic] += 0.3
+
+    best_topic, best_score = max(scores.items(), key=lambda kv: kv[1])
+    if best_score < 1.5:
+        return TOPIC_GENERAL
+    return best_topic
 
 
 def count_words(text: str) -> int:
@@ -304,10 +563,18 @@ def extract_trailing_overlap(
     return " ".join(reversed(selected)).strip()
 
 
-def _build_part1_header(title: str, question_text: str) -> str:
+def _build_part1_header(
+    title: str,
+    question_text: str,
+    *,
+    max_question_words: int | None = None,
+) -> str:
     """Build the clean header for single-chunk records and Part 1 of split records."""
     if question_text and question_text != title:
-        return f"{title}\nالسؤال: {question_text}"
+        q_display = question_text
+        if max_question_words is not None and count_words(q_display) > max_question_words:
+            q_display = " ".join(q_display.split()[:max_question_words]).rstrip("،؛:.") + "..."
+        return f"{title}\nالسؤال: {q_display}"
     return title or question_text
 
 
@@ -330,6 +597,12 @@ def chunk_record(
     title = clean_display_text(str(record.get("question_title") or "")).replace("\n", " ")
     question_text = clean_display_text(str(record.get("question_text") or ""))
     answer_text = clean_display_text(str(record.get("answer_text") or ""))
+    raw_topic = record.get("topic")
+    topic = (
+        str(raw_topic).strip()
+        if raw_topic and str(raw_topic).strip() in VALID_TOPICS
+        else classify_topic(title, question_text, answer_text)
+    )
 
     raw_refs = record.get("references") or []
     references = [
@@ -338,8 +611,10 @@ def chunk_record(
         if str(ref).strip()
     ]
 
-    part1_header = _build_part1_header(title, question_text)
-    single_display = f"{part1_header}\n\n{answer_text}".strip() if answer_text else part1_header
+    full_part1_header = _build_part1_header(title, question_text)
+    single_display = (
+        f"{full_part1_header}\n\n{answer_text}".strip() if answer_text else full_part1_header
+    )
 
     if count_words(single_display) <= max_words:
         return [
@@ -351,6 +626,7 @@ def chunk_record(
                 url=url,
                 book=book,
                 section=section,
+                topic=topic,
                 author=author_clean,
                 question_number=question_number,
                 question_title=title,
@@ -360,6 +636,15 @@ def chunk_record(
                 text_search=normalize_arabic_search(single_display),
             )
         ]
+
+    # For multi-chunk documents with very long emailed questions (>160 words),
+    # trim the Part-1 question header so chunk_01 still fits cleanly inside dense
+    # encoder token limits while keeping the start of the answer intact.
+    part1_header = _build_part1_header(
+        title,
+        question_text,
+        max_question_words=MAX_PART1_QUESTION_WORDS,
+    )
 
     # Expand paragraphs, splitting only individual paragraphs exceeding soft_max_words (400).
     raw_paragraphs = [p.strip() for p in answer_text.split("\n\n") if p.strip()]
@@ -388,7 +673,10 @@ def chunk_record(
         if not current_group:
             current_group = [unit]
             current_words = unit_words
-        elif current_words + unit_words <= effective_limit:
+        elif current_words + unit_words <= effective_limit or (
+            current_words < MIN_TAIL_CHUNK_WORDS
+            and header_words + overlap_budget + current_words + unit_words <= soft_max_words
+        ):
             current_group.append(unit)
             current_words += unit_words
         else:
@@ -437,6 +725,7 @@ def chunk_record(
                 url=url,
                 book=book,
                 section=section,
+                topic=topic,
                 author=author_clean,
                 question_number=question_number,
                 question_title=title,
@@ -579,6 +868,14 @@ def main(argv: list[str] | None = None) -> int:
         f"median={statistics.median(word_counts):.1f}, "
         f"max={max(word_counts)}"
     )
+    topic_docs: dict[str, set[str]] = {}
+    topic_chunks: dict[str, int] = {}
+    for chunk in chunks:
+        topic_docs.setdefault(chunk.topic, set()).add(chunk.doc_id)
+        topic_chunks[chunk.topic] = topic_chunks.get(chunk.topic, 0) + 1
+    print("Topic distribution:")
+    for topic, docs in sorted(topic_docs.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        print(f"  - {topic}: {len(docs)} docs ({topic_chunks[topic]} chunks)")
     print(f"Wrote {args.output}")
     return 0
 
