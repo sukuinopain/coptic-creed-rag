@@ -1,0 +1,16 @@
+# Phase 1: ingestion, preprocessing, linting, testing
+requests
+beautifulsoup4
+lxml
+pytest
+ruff
+
+# Phase 2: hybrid retrieval, embeddings, generation
+rank-bm25
+chromadb
+sentence-transformers
+google-genai
+python-dotenv
+
+# Phase 3: Streamlit Arabic RTL UI
+streamlit

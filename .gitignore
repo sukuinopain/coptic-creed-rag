@@ -1,0 +1,16 @@
+# Virtual environment
+.venv/
+
+# Local secrets
+.env
+
+# Python & tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local vector store & scraped/processed data
+chroma_db/
+data/raw/
+data/processed/
